@@ -77,7 +77,7 @@
                         <!-- Вход -->
                         <StackPanel Visibility="{Binding IsConnected, Converter={conv:InverseBooleanCollapsedVisibilityConverter}}">
                             <TextBlock Text="Адрес сервера" Margin="0,0,0,4" />
-                            <toad:TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" Placeholder="http://toadflow:8080" Margin="0,0,0,8" />
+                            <toad:TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
                             <TextBlock Text="Логин" Margin="0,0,0,4" />
                             <toad:TextBox Text="{Binding Login, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
                             <TextBlock Text="Пароль" Margin="0,0,0,4" />
