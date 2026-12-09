@@ -146,6 +146,8 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="6" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <ComboBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,0,0,6" ToolTip="Часть здания"
                               ItemsSource="{Binding PartOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding PartFilter}"
@@ -158,6 +160,19 @@
                               SelectedValuePath="Value" SelectedValue="{Binding PairFilter}" />
                     <ComboBox Grid.Row="3" Grid.Column="2" ToolTip="Уровень" ItemsSource="{Binding LevelOptions}" DisplayMemberPath="Label"
                               SelectedValuePath="Value" SelectedValue="{Binding LevelFilter}" />
+                    <!-- Проверка, модель другой стороны, категория и группировка — с сервером ToadFlow 3.7 и новее -->
+                    <ComboBox Grid.Row="4" Grid.Column="0" Margin="0,6,0,0" ToolTip="Проверка (группа × группа)" ItemsSource="{Binding CheckOptions}"
+                              DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding CheckFilter}"
+                              Visibility="{Binding ShowExtraFilters, Converter={conv:BooleanCollapsedVisibilityConverter}}" />
+                    <ComboBox Grid.Row="4" Grid.Column="2" Margin="0,6,0,0" ToolTip="Модель другой стороны" ItemsSource="{Binding ModelOptions}"
+                              DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding ModelFilter}"
+                              Visibility="{Binding ShowExtraFilters, Converter={conv:BooleanCollapsedVisibilityConverter}}" />
+                    <ComboBox Grid.Row="5" Grid.Column="0" Margin="0,6,0,0" ToolTip="Категория элемента" ItemsSource="{Binding CategoryOptions}"
+                              DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding CategoryFilter}"
+                              Visibility="{Binding ShowExtraFilters, Converter={conv:BooleanCollapsedVisibilityConverter}}" />
+                    <ComboBox Grid.Row="5" Grid.Column="2" Margin="0,6,0,0" ToolTip="Группировка списка" ItemsSource="{Binding GroupByOptions}"
+                              DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding GroupByFilter}"
+                              Visibility="{Binding ShowExtraFilters, Converter={conv:BooleanCollapsedVisibilityConverter}}" />
                 </Grid>
 
                 <!-- Поиск — вне сворачиваемого блока: виден всегда -->
@@ -177,6 +192,10 @@
                     <ToggleButton Margin="0,0,6,4" Padding="6,1" FontSize="{DynamicResource Toad.FontSize.Caption}" Content="{Binding NewForMe}" IsChecked="{Binding NewForMeActive, Mode=OneWay}"
                                   Command="{Binding NewForMeFilterCommand}" ToolTip="Показать только коллизии, которые я ещё не открывал"
                                   Visibility="{Binding NewForMe, Converter={views:TextVisibilityConverter}}" />
+                    <ToggleButton Margin="0,0,6,4" Padding="6,1" FontSize="{DynamicResource Toad.FontSize.Caption}" Content="{Binding StuckCounter, Mode=OneWay}"
+                                  IsChecked="{Binding StuckActive, Mode=OneWay}" Command="{Binding StuckFilterCommand}"
+                                  ToolTip="Показать только открытые коллизии без движения дольше 14 дней: ни статуса, ни «кто правит», ни примечания"
+                                  Visibility="{Binding ShowExtraFilters, Converter={conv:BooleanCollapsedVisibilityConverter}}" />
                     <TextBlock Text="{Binding Counters}" FontSize="{DynamicResource Toad.FontSize.Caption}" Opacity="0.8" TextWrapping="Wrap" VerticalAlignment="Center"
                                Visibility="{Binding Counters, Converter={views:TextVisibilityConverter}}" />
                 </WrapPanel>

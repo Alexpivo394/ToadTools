@@ -17,6 +17,7 @@ internal sealed class FakeClashApi : IClashApi
     public List<Guid> Seen { get; } = [];
     public Exception? SeenFail { get; set; }
     public ModelFacets Facets { get; set; } = new([], [], []);
+    public IReadOnlyList<CollisionGroup>? Groups { get; set; }
     public Func<string?, string?, ModelResolve> Resolve { get; set; } = (_, _) => new ModelResolve("none", []);
     public Exception? Fail { get; set; }
     public List<(string Key, CollisionQuery Query, int Page)> PageRequests { get; } = [];
@@ -37,7 +38,7 @@ internal sealed class FakeClashApi : IClashApi
         if (query.Part is { } part) rows = rows.Where(r => r.PartId == part).ToList();
         if (!string.IsNullOrWhiteSpace(query.Search)) rows = rows.Where(r => r.Collision.Number.ToString() == query.Search!.Trim()).ToList();
         var items = rows.Skip((page - 1) * ClashApi.PageSize).Take(ClashApi.PageSize).ToList();
-        return new ModelCollisionPage(rows.Count, Mine, Other, items, Facets, Fresh, NewForMe);
+        return new ModelCollisionPage(rows.Count, Mine, Other, items, Facets, Fresh, NewForMe, Groups);
     });
 
     public Task<UserInfo> MeAsync(CancellationToken ct) => Run(() =>

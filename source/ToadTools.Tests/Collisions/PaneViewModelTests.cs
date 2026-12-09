@@ -907,4 +907,106 @@ public class PaneViewModelTests
         for (var i = 0; i < 200 && !done(); i++) await Task.Delay(10);
         done().ShouldBeTrue();
     }
+    /// <summary>Сервер ToadFlow 3.7+: фасеты проверок, моделей и категорий.</summary>
+    private static void NewServer(Setup s)
+    {
+        s.Api.Resolve = (_, _) => new ModelResolve("path", [Match("k1")]);
+        s.Api.Rows = [FakeClashApi.Row(1), FakeClashApi.Row(2)];
+        s.Api.Facets = new ModelFacets([], [], [], null, [new Facet("c1", "АР × ОВ", 2)], [new Facet("DON_KR.rvt", "DON_KR.rvt", 2)],
+            [new Facet("OST_Walls", "OST_Walls", 2)]);
+    }
+
+    [Test]
+    public async Task NewFilters_HiddenWithoutFacets()
+    {
+        using var s = Create();
+        s.Api.Resolve = (_, _) => new ModelResolve("path", [Match("k1")]);
+        s.Api.Rows = [FakeClashApi.Row(1)];
+
+        await s.Model.ActivateAsync();
+
+        s.Model.ShowExtraFilters.ShouldBeFalse();
+        s.Api.PageRequests.Last().Query.ShouldBe(new CollisionQuery());
+    }
+
+    [Test]
+    public async Task NewFilters_SentToServer()
+    {
+        using var s = Create();
+        NewServer(s);
+        await s.Model.ActivateAsync();
+        s.Model.ShowExtraFilters.ShouldBeTrue();
+        s.Model.CategoryOptions.Select(o => o.Label).ShouldContain(l => l.StartsWith("Стены"));
+
+        s.Model.CheckFilter = "c1";
+        s.Model.ModelFilter = "DON_KR.rvt";
+        s.Model.CategoryFilter = "OST_Walls";
+        await s.Model.StuckFilterCommand.ExecuteAsync(null);
+
+        var query = s.Api.PageRequests.Last().Query;
+        (query.Check, query.Model, query.Category, query.StuckDays).ShouldBe(("c1", "DON_KR.rvt", "OST_Walls", 14));
+        s.Model.ActiveFilterCount.ShouldBe(3);
+    }
+
+    [Test]
+    public async Task GroupBy_SetPairOnlyWithCheck()
+    {
+        using var s = Create();
+        NewServer(s);
+        await s.Model.ActivateAsync();
+        s.Model.GroupByOptions.Select(o => o.Value).ShouldNotContain("setpair");
+
+        s.Model.CheckFilter = "c1";
+        s.Model.GroupByOptions.Select(o => o.Value).ShouldContain("setpair");
+        s.Model.GroupByFilter = "setpair";
+        s.Model.CheckFilter = null;
+
+        s.Model.GroupByFilter.ShouldBeNull();
+        s.Api.PageRequests.Last().Query.GroupBy.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task GroupBy_RowsGroupedByLabelWithCount()
+    {
+        using var s = Create();
+        NewServer(s);
+        s.Api.Rows = [FakeClashApi.Row(1) with { GroupKey = "c1", GroupLabel = "АР × ОВ" }, FakeClashApi.Row(2, mine: false) with { GroupKey = "c1", GroupLabel = "АР × ОВ" }];
+        s.Api.Groups = [new CollisionGroup("c1", "АР × ОВ", 2)];
+
+        await s.Model.ActivateAsync();
+        s.Model.GroupByFilter = "check";
+        await Task.Yield();
+
+        s.Api.PageRequests.Last().Query.GroupBy.ShouldBe("check");
+        s.Model.Items.Select(i => i.Group).Distinct().ShouldBe(["АР × ОВ (2)"]);
+    }
+
+    [Test]
+    public async Task FilterMemory_RoundTripBetweenRuns()
+    {
+        using var temp = new TempFolder();
+        var memory = new FilterMemory(temp.File("filters.json"));
+        new PaneSession(memory).Remember("k1", new CollisionQuery("fixed", "mine", "АР × ОВ", "Этаж 1", "123", "unseen", null, "c1", "DON_KR.rvt", "OST_Walls", 14, "level"));
+
+        var query = new PaneSession(memory).QueryFor("k1");
+
+        query.ShouldBe(new CollisionQuery("fixed", "mine", "АР × ОВ", "Этаж 1", null, null, null, "c1", "DON_KR.rvt", "OST_Walls", 14, "level"));
+    }
+
+    [Test]
+    public async Task FilterMemory_StaleCheck_Reset()
+    {
+        using var temp = new TempFolder();
+        var memory = new FilterMemory(temp.File("filters.json"));
+        new PaneSession(memory).Remember("k1", new CollisionQuery(Check: "gone", GroupBy: "setpair"));
+        using var s = Create(session: new PaneSession(memory));
+        NewServer(s);
+
+        await s.Model.ActivateAsync();
+
+        (s.Model.CheckFilter, s.Model.GroupByFilter).ShouldBe((null, null));
+        var last = s.Api.PageRequests.Last().Query;
+        (last.Check, last.GroupBy).ShouldBe((null, null));
+        new PaneSession(memory).QueryFor("k1").Check.ShouldBeNull();
+    }
 }

@@ -45,6 +45,11 @@ public sealed class ClashApi(ToadFlowClient client) : IClashApi
         if (!string.IsNullOrWhiteSpace(query.Search)) parts.Add($"q={E(query.Search!.Trim())}");
         if (!string.IsNullOrWhiteSpace(query.Since)) parts.Add($"since={E(query.Since!)}");
         if (query.Part is { } part) parts.Add($"part={part:D}");
+        if (!string.IsNullOrWhiteSpace(query.Check)) parts.Add($"check={E(query.Check!)}");
+        if (!string.IsNullOrWhiteSpace(query.Model)) parts.Add($"model={E(query.Model!)}");
+        if (!string.IsNullOrWhiteSpace(query.Category)) parts.Add($"category={E(query.Category!)}");
+        if (query.StuckDays is > 0) parts.Add($"stuckDays={query.StuckDays}");
+        if (!string.IsNullOrWhiteSpace(query.GroupBy)) parts.Add($"groupBy={E(query.GroupBy!)}");
         parts.Add($"page={page}");
         parts.Add($"pageSize={PageSize}");
         return client.GetAsync<ModelCollisionPage>($"/api/clash/models/{E(key)}/collisions?{string.Join("&", parts)}", ct);

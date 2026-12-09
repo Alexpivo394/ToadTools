@@ -4,7 +4,8 @@ using Collisions.Core;
 namespace Collisions.ViewModels;
 
 /// <summary>Строка списка коллизий. Миниатюра грузится при первом обращении — то есть когда строка показалась на экране.</summary>
-public sealed partial class CollisionItemViewModel(ModelCollisionRow row, ThumbnailCache thumbnails, bool showPart = false) : ObservableObject
+/// <param name="group">Заголовок группы строки при группировке; null — группы «Мои и общие» / «Взяла другая сторона».</param>
+public sealed partial class CollisionItemViewModel(ModelCollisionRow row, ThumbnailCache thumbnails, bool showPart = false, string? group = null) : ObservableObject
 {
     public const string MineGroup = "Мои и общие";
     public const string OtherGroup = "Взяла другая сторона";
@@ -26,7 +27,7 @@ public sealed partial class CollisionItemViewModel(ModelCollisionRow row, Thumbn
 
     public ModelCollisionRow Row => row;
     public int Number => row.Collision.Number;
-    public string Group => row.MineToFix ? MineGroup : OtherGroup;
+    public string Group => group ?? (row.MineToFix ? MineGroup : OtherGroup);
     public string Status => StatusLabel(row.Collision.Status);
     public string Depth => $"{row.Collision.DepthMm:0} мм";
     public string Pair => $"{row.Collision.DisciplineA} × {row.Collision.DisciplineB}";

@@ -19,6 +19,9 @@ public sealed class CollisionListState(IClashApi api, string modelKey)
     /// <summary>«Новые для меня»; null — сервер без этого поля.</summary>
     public int? NewForMe { get; private set; }
     public ModelFacets Facets { get; private set; } = new([], [], []);
+
+    /// <summary>Группы строк с числами; null — без группировки.</summary>
+    public IReadOnlyList<CollisionGroup>? Groups { get; private set; }
     public CollisionQuery Query { get; private set; } = new();
     public ModelCollisionRow? Selected { get; set; }
     public bool HasMore => Items.Count < Total;
@@ -64,8 +67,8 @@ public sealed class CollisionListState(IClashApi api, string modelKey)
     private void Apply(ModelCollisionPage page, List<ModelCollisionRow> items, int pages)
     {
         var selectedId = Selected?.Collision.Id;
-        (Items, Total, Mine, Other, NewSinceVisit, NewForMe, Facets, _pages) =
-            (items, page.Total, page.Mine, page.Other, page.NewSinceVisit, page.NewForMe, page.Facets, pages);
+        (Items, Total, Mine, Other, NewSinceVisit, NewForMe, Facets, Groups, _pages) =
+            (items, page.Total, page.Mine, page.Other, page.NewSinceVisit, page.NewForMe, page.Facets, page.Groups, pages);
         Selected = selectedId is { } id ? items.FirstOrDefault(i => i.Collision.Id == id) : null;
     }
 }

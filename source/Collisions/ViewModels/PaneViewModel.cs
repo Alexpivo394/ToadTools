@@ -19,18 +19,33 @@ public enum PaneScreen
     Error
 }
 
-/// <summary>Фильтры одной модели: пара и уровень — из её фасетов, в другой модели их может не быть.</summary>
-public sealed record ListQuery(string? Pair = null, string? Level = null, string? Search = null, Guid? Part = null);
+/// <summary>Фильтры одной модели: пара, уровень, проверка, модель и категория — из её фасетов, в другой модели их может не быть.</summary>
+public sealed record ListQuery(string? Pair = null, string? Level = null, string? Search = null, Guid? Part = null, string? Check = null, string? Model = null,
+    string? Category = null);
 
 /// <summary>
-///     Что панель помнит до закрытия Revit: отмечен ли заход; статус, группа и «новые для меня» — на сеанс, пара, уровень и
-///     поиск — по ключу модели. Иначе фильтр пары одной модели молча пустит список другой.
+///     Что панель помнит: отмечен ли заход; статус, «кто правит», группировка и «висящие» — общие, пара, уровень, проверка, модель,
+///     категория и поиск — по ключу модели. Иначе фильтр пары одной модели молча пустит список другой. С <see cref="FilterMemory" />
+///     всё, кроме поиска и «новых для меня», помнится и между запусками Revit.
 /// </summary>
 public sealed class PaneSession
 {
+    private readonly FilterMemory? _memory;
+    private readonly Dictionary<string, ModelFilters> _stored = new(StringComparer.OrdinalIgnoreCase);
+
+    public PaneSession(FilterMemory? memory = null)
+    {
+        _memory = memory;
+        if (memory?.Load() is not { } stored) return;
+        (Status, Group, GroupBy, StuckDays) = (stored.Status, stored.Group, stored.GroupBy, stored.StuckDays);
+        foreach (var (key, filters) in stored.ByModel ?? []) _stored[key] = filters;
+    }
+
     public bool Visited { get; set; }
     public string Status { get; set; } = "open";
     public string Group { get; set; } = "all";
+    public string? GroupBy { get; set; }
+    public int? StuckDays { get; set; }
     public string? Since { get; set; }
     public Dictionary<string, ListQuery> ByModel { get; } = [];
 
@@ -40,8 +55,11 @@ public sealed class PaneSession
     /// <summary>Запрос списка модели: общие фильтры сеанса и её собственные.</summary>
     public CollisionQuery QueryFor(string? modelKey)
     {
-        var own = modelKey is not null && ByModel.TryGetValue(modelKey, out var saved) ? saved : new ListQuery();
-        return new CollisionQuery(Status, Group, own.Pair, own.Level, own.Search, Since, own.Part);
+        var own = modelKey is null ? new ListQuery()
+            : ByModel.TryGetValue(modelKey, out var saved) ? saved
+            : _stored.TryGetValue(modelKey, out var stored) ? new ListQuery(stored.Pair, stored.Level, null, null, stored.Check, stored.Model, stored.Category)
+            : new ListQuery();
+        return new CollisionQuery(Status, Group, own.Pair, own.Level, own.Search, Since, own.Part, own.Check, own.Model, own.Category, StuckDays, GroupBy);
     }
 
     /// <summary>Фильтры этой модели в сеансе уже выбирали (иначе часть берётся из памяти между сеансами).</summary>
@@ -50,8 +68,14 @@ public sealed class PaneSession
     /// <summary>Запомнить фильтры: общие — на сеанс, пару, уровень и поиск — для модели (если она известна).</summary>
     public void Remember(string? modelKey, CollisionQuery query)
     {
-        (Status, Group, Since) = (query.Status, query.Group, query.Since);
-        if (modelKey is not null) ByModel[modelKey] = new ListQuery(query.Pair, query.Level, query.Search, query.Part);
+        (Status, Group, Since, GroupBy, StuckDays) = (query.Status, query.Group, query.Since, query.GroupBy, query.StuckDays);
+        if (modelKey is not null)
+        {
+            ByModel[modelKey] = new ListQuery(query.Pair, query.Level, query.Search, query.Part, query.Check, query.Model, query.Category);
+            _stored[modelKey] = new ModelFilters(query.Pair, query.Level, query.Check, query.Model, query.Category);
+        }
+
+        _memory?.Save(new StoredFilters(Status, Group, GroupBy, StuckDays, new Dictionary<string, ModelFilters>(_stored, StringComparer.OrdinalIgnoreCase)));
     }
 }
 
@@ -100,6 +124,25 @@ public sealed partial class PaneViewModel : ObservableObject
     [ObservableProperty] private string? _groupFilter;
     [ObservableProperty] private string? _pairFilter;
     [ObservableProperty] private string? _levelFilter;
+    [ObservableProperty] private IReadOnlyList<FilterOption> _checkOptions = [];
+    [ObservableProperty] private IReadOnlyList<FilterOption> _modelOptions = [];
+    [ObservableProperty] private IReadOnlyList<FilterOption> _categoryOptions = [];
+    [ObservableProperty] private IReadOnlyList<FilterOption> _groupByOptions = [];
+    [ObservableProperty] private string? _checkFilter;
+    [ObservableProperty] private string? _modelFilter;
+    [ObservableProperty] private string? _categoryFilter;
+    [ObservableProperty] private string? _groupByFilter;
+
+    /// <summary>Фильтры проверки, модели, категории, группировка и «висящие» видны: сервер ToadFlow 3.7+ отдал их фасеты.</summary>
+    [ObservableProperty] private bool _showExtraFilters;
+
+    /// <summary>«Висящие»: только открытые без движения дольше <see cref="StuckDays" /> дней.</summary>
+    [ObservableProperty] private bool _stuckActive;
+
+    /// <summary>Порог «висящих», как в «Сводке» веба.</summary>
+    public const int StuckDays = 14;
+
+    public string StuckCounter => $"Висящие > {StuckDays} дн.";
 
     /// <summary>Выбранная часть здания (id в формате D); null — «Все части».</summary>
     [ObservableProperty] private string? _partFilter;
@@ -147,10 +190,14 @@ public sealed partial class PaneViewModel : ObservableObject
         }
     }
 
-    /// <summary>Сколько фильтров блока отличаются от «всё»: часть, пара, уровень, статус кроме «открытые», группа кроме «все».</summary>
+    /// <summary>
+    ///     Сколько фильтров блока отличаются от «всё»: часть, пара, уровень, статус кроме «открытые», группа кроме «все», проверка,
+    ///     модель, категория, группировка.
+    /// </summary>
     public int ActiveFilterCount =>
         (PartFilter is null ? 0 : 1) + (PairFilter is null ? 0 : 1) + (LevelFilter is null ? 0 : 1) + ((StatusFilter ?? "open") == "open" ? 0 : 1) +
-        ((GroupFilter ?? "all") == "all" ? 0 : 1);
+        ((GroupFilter ?? "all") == "all" ? 0 : 1) + (CheckFilter is null ? 0 : 1) + (ModelFilter is null ? 0 : 1) + (CategoryFilter is null ? 0 : 1) +
+        (GroupByFilter is null ? 0 : 1);
 
     /// <summary>Строка свёрнутого блока: «Фильтры · 2 активных» или просто «Фильтры».</summary>
     public string FiltersSummary => ActiveFilterCount switch
@@ -282,8 +329,10 @@ public sealed partial class PaneViewModel : ObservableObject
     private Task ApplyFilters()
     {
         var part = Guid.TryParse(PartFilter, out var chosen) ? chosen : (Guid?)null;
+        // Пары наборов считаются внутри проверки: без проверки такой группировки нет.
+        var groupBy = GroupByFilter == "setpair" && CheckFilter is null ? null : GroupByFilter;
         var query = new CollisionQuery(StatusFilter ?? "open", GroupFilter ?? "all", PairFilter, LevelFilter, string.IsNullOrWhiteSpace(Search) ? null : Search.Trim(),
-            NewForMeActive ? "unseen" : null, part);
+            NewForMeActive ? "unseen" : null, part, CheckFilter, ModelFilter, CategoryFilter, StuckActive ? StuckDays : null, groupBy);
         _session.Remember(Model?.Key, query);
         if (Model is { } model) _partMemory?.Set(model.Key, part);
         return _state is { } state && Screen == PaneScreen.Ready
@@ -416,6 +465,14 @@ public sealed partial class PaneViewModel : ObservableObject
         Show(PaneScreen.NoDocument, "Откройте модель проекта");
     }
 
+
+    /// <summary>«Висящие»: включить или снять фильтр <c>stuckDays</c>.</summary>
+    [RelayCommand]
+    private Task StuckFilter()
+    {
+        StuckActive = !StuckActive;
+        return ApplyFilters();
+    }
 
     /// <summary>«Новые для меня»: включить или снять фильтр <c>since=unseen</c>.</summary>
     [RelayCommand]
@@ -575,6 +632,33 @@ public sealed partial class PaneViewModel : ObservableObject
     partial void OnPairFilterChanged(string? value) => FilterChanged();
     partial void OnLevelFilterChanged(string? value) => FilterChanged();
     partial void OnPartFilterChanged(string? value) => FilterChanged();
+    partial void OnModelFilterChanged(string? value) => FilterChanged();
+    partial void OnCategoryFilterChanged(string? value) => FilterChanged();
+    partial void OnGroupByFilterChanged(string? value) => FilterChanged();
+
+    partial void OnCheckFilterChanged(string? value)
+    {
+        var quiet = _quiet;
+        _quiet = true;
+        try
+        {
+            GroupByOptions = GroupingOptions(value is not null);
+            if (value is null && GroupByFilter == "setpair") GroupByFilter = null;
+        }
+        finally
+        {
+            _quiet = quiet;
+        }
+
+        FilterChanged();
+    }
+
+    /// <summary>Варианты группировки; «по паре наборов» — только при выбранной проверке.</summary>
+    private static IReadOnlyList<FilterOption> GroupingOptions(bool withSetPair) =>
+    [
+        new(null, "По «кто правит»"), new("check", "По проверке"), ..(withSetPair ? new FilterOption[] { new("setpair", "По паре наборов") } : []),
+        new("pair", "По паре разделов"), new("level", "По уровню"), new("model", "По модели")
+    ];
 
     private void FilterChanged()
     {
@@ -605,6 +689,15 @@ public sealed partial class PaneViewModel : ObservableObject
             if (version != _version) return;
         }
 
+        // Запомненных проверки, модели или категории у модели больше нет — фильтр снимается, а не пустой список.
+        if (WithoutStale(query, state.Facets) is { } fresh)
+        {
+            query = fresh;
+            _session.Remember(match.Key, query);
+            await state.SetQueryAsync(query);
+            if (version != _version) return;
+        }
+
         ToadLog.Debug("Коллизии", $"загружена страница списка: {state.Items.Count} коллизий");
         _state = state;
         ShowList(state, rebuild: true);
@@ -624,11 +717,33 @@ public sealed partial class PaneViewModel : ObservableObject
 
     private static bool PartIs(string value, Guid part) => Guid.TryParse(value, out var id) && id == part;
 
+    /// <summary>Запрос без значений, которых нет в фасетах модели; null — все значения на месте.</summary>
+    private static CollisionQuery? WithoutStale(CollisionQuery query, ModelFacets facets)
+    {
+        static bool Gone(string? value, IReadOnlyList<Facet>? facet) => value is not null && facet is not null && facet.All(f => f.Value != value);
+        var fresh = query with
+        {
+            Check = Gone(query.Check, facets.Checks) ? null : query.Check,
+            Model = Gone(query.Model, facets.Models) ? null : query.Model,
+            Category = Gone(query.Category, facets.Categories) ? null : query.Category
+        };
+        if (fresh.Check is null && fresh.GroupBy == "setpair") fresh = fresh with { GroupBy = null };
+        return fresh == query ? null : fresh;
+    }
+
     /// <summary>Шапка частей: все части модели; выбрана часть — только она и дата её прогона.</summary>
     private static string PartsText(ModelMatch match, Guid? chosen)
     {
         var parts = chosen is { } id && match.Parts.Any(p => p.Id == id) ? match.Parts.Where(p => p.Id == id) : match.Parts;
         return string.Join("; ", parts.Select(p => p.LastApprovedRunAt is { } at ? $"{p.Name} — прогон {at.ToLocalTime():dd.MM.yyyy HH:mm}" : p.Name));
+    }
+
+    /// <summary>Заголовок группы строки: подпись и число коллизий группы; null — без группировки (группы «кто правит»).</summary>
+    private static string? GroupHeader(CollisionListState state, ModelCollisionRow row)
+    {
+        if (row.GroupLabel is not { } label) return null;
+        var count = state.Groups?.FirstOrDefault(g => g.Key == row.GroupKey)?.Count;
+        return count is { } n ? $"{label} ({n})" : label;
     }
 
     private void ShowList(CollisionListState state, bool rebuild)
@@ -645,11 +760,11 @@ public sealed partial class PaneViewModel : ObservableObject
                 // Строки создаются заново — прежнее выделение к ним не относится.
                 CheckedItems = [];
                 Items.Clear();
-                foreach (var row in state.Items) Items.Add(new CollisionItemViewModel(row, _thumbnails, showPartName));
+                foreach (var row in state.Items) Items.Add(new CollisionItemViewModel(row, _thumbnails, showPartName, GroupHeader(state, row)));
             }
             else
             {
-                foreach (var row in state.Items.Skip(Items.Count)) Items.Add(new CollisionItemViewModel(row, _thumbnails, showPartName));
+                foreach (var row in state.Items.Skip(Items.Count)) Items.Add(new CollisionItemViewModel(row, _thumbnails, showPartName, GroupHeader(state, row)));
             }
 
             PartOptions.Clear();
@@ -681,6 +796,15 @@ public sealed partial class PaneViewModel : ObservableObject
             StatusOptions = state.Facets.Statuses.Select(f => new FilterOption(f.Value, $"{f.Label} ({f.Count})")).ToList();
             PairOptions = [new FilterOption(null, "Все пары"), ..state.Facets.Pairs.Select(f => new FilterOption(f.Value, $"{f.Label} ({f.Count})"))];
             LevelOptions = [new FilterOption(null, "Все уровни"), ..state.Facets.Levels.Select(f => new FilterOption(f.Value, $"{f.Label} ({f.Count})"))];
+            ShowExtraFilters = state.Facets.Checks is not null;
+            CheckOptions = [new FilterOption(null, "Все проверки"), ..(state.Facets.Checks ?? []).Select(f => new FilterOption(f.Value, $"{f.Label} ({f.Count})"))];
+            ModelOptions = [new FilterOption(null, "Все модели"), ..(state.Facets.Models ?? []).Select(f => new FilterOption(f.Value, $"{f.Label} ({f.Count})"))];
+            CategoryOptions =
+            [
+                new FilterOption(null, "Все категории"),
+                ..(state.Facets.Categories ?? []).Select(f => new FilterOption(f.Value, $"{CategoryNames.Label(f.Label)} ({f.Count})"))
+            ];
+            GroupByOptions = GroupingOptions(state.Query.Check is not null);
             ShowQuery(state.Query);
         }
         finally
@@ -694,6 +818,8 @@ public sealed partial class PaneViewModel : ObservableObject
         var quiet = _quiet;
         _quiet = true;
         (StatusFilter, GroupFilter, PairFilter, LevelFilter, Search) = (query.Status, query.Group, query.Pair, query.Level, query.Search ?? "");
+        (CheckFilter, ModelFilter, CategoryFilter, GroupByFilter) = (query.Check, query.Model, query.Category, query.GroupBy);
+        StuckActive = query.StuckDays is > 0;
         PartFilter = query.Part?.ToString("D");
         NewForMeActive = query.Since == "unseen";
         _quiet = quiet;
