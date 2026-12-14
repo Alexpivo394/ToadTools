@@ -34,6 +34,8 @@
         <!-- Журнал из ToadTools.UI: файлы без WPF и Revit API -->
         <Compile Include="..\ToadTools.UI\Services\ToadLog.cs;..\ToadTools.UI\Services\LogSettings.cs;..\ToadTools.UI\Services\SettingsJson.cs;..\ToadTools.UI\Services\DensityChoice.cs;..\ToadTools.UI\Services\ThemePreference.Parse.cs;..\ToadTools.UI\Services\IThemePreference.cs;..\ToadTools.UI\Services\SettingsLauncher.cs;..\ToadTools.UI\Services\PaneLayout.cs" Link="Linked\Log\%(Filename)%(Extension)"/>
         <Compile Include="..\ToadTools.Telemetry\Core\**\*.cs" Link="Linked\Telemetry\%(RecursiveDir)%(Filename)%(Extension)"/>
+        <Compile Include="..\Aerodynamics\Core\**\*.cs" Link="Linked\Aerodynamics\%(RecursiveDir)%(Filename)%(Extension)"/>
+        <Compile Include="..\Aerodynamics\ViewModels\**\*.cs" Link="Linked\AerodynamicsViewModels\%(RecursiveDir)%(Filename)%(Extension)"/>
         <Compile Include="..\Collisions\Core\**\*.cs" Link="Linked\Collisions\%(RecursiveDir)%(Filename)%(Extension)"/>
         <Compile Include="..\Collisions\ViewModels\**\*.cs" Link="Linked\CollisionsViewModels\%(RecursiveDir)%(Filename)%(Extension)"/>
         <Compile Include="..\Families\Core\**\*.cs" Link="Linked\Families\%(RecursiveDir)%(Filename)%(Extension)"/>

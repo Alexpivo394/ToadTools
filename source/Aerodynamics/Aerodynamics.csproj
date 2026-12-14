@@ -1,0 +1,16 @@
+<Project Sdk="Nice3point.Revit.Sdk/6.3.2">
+
+    <!-- Плагин «Аэродинамика»: расчёт потерь давления в системах воздуховодов.
+         Core и ViewModels — без Revit API (их проверяет ToadTools.Tests), Revit читает модель в снимок. -->
+    <ItemGroup>
+        <PackageReference Include="CommunityToolkit.Mvvm"/>
+        <PackageReference Include="ClosedXML"/>
+        <!-- На .NET входит в рантайм -->
+        <PackageReference Include="System.Text.Json" Condition="'$([MSBuild]::GetTargetFrameworkIdentifier($(TargetFramework)))' == '.NETFramework'"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ToadTools.UI\ToadTools.UI.csproj"/>
+    </ItemGroup>
+
+</Project>
