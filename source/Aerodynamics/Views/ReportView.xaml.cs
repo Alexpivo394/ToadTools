@@ -82,7 +82,7 @@ public sealed partial class ReportView
         if (ChainGrid.SelectedItem is ChainRowViewModel chain)
         {
             viewModel.AcceptAsMainChain(chain);
-            Tabs.SelectedIndex = 0;
+            MainTab.IsChecked = true;
         }
         else
         {
@@ -111,7 +111,7 @@ public sealed partial class ReportView
         await viewModel.CopyTextAsync(string.Join(Environment.NewLine, ids));
     }
 
-    private void OnUnfilledClick(object sender, MouseButtonEventArgs e) => Tabs.SelectedItem = MissingTab;
+    private void OnUnfilledClick(object sender, MouseButtonEventArgs e) => MissingTab.IsChecked = true;
 
     private void OnExportExcel(object sender, RoutedEventArgs e)
     {

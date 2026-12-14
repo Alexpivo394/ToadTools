@@ -93,6 +93,12 @@ internal sealed class ElementReader(Document doc, string pressureParameter)
 
         var (angle, defaulted) = Angle(e, snapshotConnectors, familyName, typeName);
         var radius = Radius(e);
+        if (radius <= 0 && ParameterValues.Read(ParameterValues.Find(e, "Центр и радиус"), Quantity.Length) is > 0 and var center)
+        {
+            // стандартный отвод Revit хранит радиус по оси; ядро ждёт внутренний радиус
+            var half = section.Shape == SectionShape.Round ? section.DiameterM / 2 : section.WidthM / 2;
+            radius = Math.Max(0.0001, center - half);
+        }
         if (radius <= 0 && fittingKind == FittingKind.Elbow && section is { Shape: SectionShape.Rectangular, WidthM: > 0, HeightM: > 0 })
         {
             var axisRadius = Idelchik.BendRadius(element);

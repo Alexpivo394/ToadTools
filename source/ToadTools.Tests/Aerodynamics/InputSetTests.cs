@@ -108,4 +108,12 @@ public sealed class InputSetTests
         set.Keys.ShouldBeEmpty();
         set.Changed.ShouldContain(key);
     }
+
+    [Test]
+    public void StorageName_HasNoRevitProhibitedCharacters()
+    {
+        var name = InputSetJson.StorageName("ПВ:1 {a}[b]|c;d<e>f?g`h~i\\j");
+        name.ShouldStartWith("Аэродинамика - ");
+        name.IndexOfAny(@":{}[]|;<>?`~\".ToCharArray()).ShouldBe(-1);
+    }
 }

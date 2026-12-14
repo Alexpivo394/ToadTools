@@ -9,7 +9,6 @@ namespace Aerodynamics.Revit.Storage;
 /// </summary>
 internal sealed class InputStorageContext(Document document)
 {
-    private const string StorageNamePrefix = "Аэродинамика: ";
     private readonly Schema schema = InputStorageConfiguration.Create();
 
     public InputSet Load(string systemName)
@@ -45,7 +44,7 @@ internal sealed class InputStorageContext(Document document)
         if (storage is null)
         {
             storage = DataStorage.Create(document);
-            storage.Name = StorageNamePrefix + systemName;
+            storage.Name = InputSetJson.StorageName(systemName);
         }
         var entity = new Entity(schema);
         entity.Set(schema.GetField(InputStorageConfiguration.SystemName), systemName);

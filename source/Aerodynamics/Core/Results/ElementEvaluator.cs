@@ -93,8 +93,11 @@ public sealed class ElementEvaluator(AirProperties air, string fittingMethod, st
         var selected = input?.Source ?? "";
         var method = LossSources.IsMethod(selected) ? selected : fittingMethod;
         var auto = AutoZeta(e, context, roles, flows, method);
-        var velocity = auto is { VelocityMS: > 0 } ? auto.VelocityMS : e.Velocity;
-        var flow = auto is { FlowM3S: > 0 } ? auto.FlowM3S : e.FlowM3S;
+        // без методики расход берётся с пути: собственный расход фасонной части Revit пересчитывает не всегда
+        var pathFlow = auto is null && context is not null ? Positive.Max(context.InFlow, context.OutFlow) : 0;
+        var flow = auto is { FlowM3S: > 0 } ? auto.FlowM3S : pathFlow > 0 ? pathFlow : e.FlowM3S;
+        var pathArea = Positive.Max(context?.InArea ?? 0, context?.OutArea ?? 0, e.Section.Area);
+        var velocity = auto is { VelocityMS: > 0 } ? auto.VelocityMS : pathFlow > 0 && pathArea > 0 ? pathFlow / pathArea : e.Velocity;
         var pd = DynamicPressure(velocity);
         var reference = auto is { ReferenceDynamicPressurePa: > 0 } ? auto.ReferenceDynamicPressurePa : pd;
         var revit = e.RevitPressureDropPa ?? 0;

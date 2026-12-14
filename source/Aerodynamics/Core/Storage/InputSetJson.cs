@@ -30,6 +30,14 @@ public static class InputSetJson
 
     private static readonly JsonSerializerOptions Options = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
+    /// <summary>Имя элемента хранилища системы без символов, запрещённых в именах Revit.</summary>
+    public static string StorageName(string systemName)
+    {
+        const string prohibited = @":{}[]|;<>?`~\";
+        var clean = new string(systemName.Select(c => prohibited.IndexOf(c) >= 0 ? '_' : c).ToArray()).Trim();
+        return "Аэродинамика - " + clean;
+    }
+
     public static string Write(string systemName, InputSet set)
     {
         var doc = new Document

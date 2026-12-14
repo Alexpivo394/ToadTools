@@ -28,17 +28,14 @@
         <Style x:Key="MainRowStyle" TargetType="DataGridRow">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Kind}" Value="Header">
-                    <Setter Property="Background" Value="#DDE6F0" />
+                    <Setter Property="Background" Value="#405B8DB8" />
                     <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="Foreground" Value="#4A5568" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Kind}" Value="Subtotal">
-                    <Setter Property="Background" Value="#EEF2F7" />
-                    <Setter Property="Foreground" Value="#2D3748" />
+                    <Setter Property="Background" Value="#205B8DB8" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Element.IsProblem}" Value="True">
-                    <Setter Property="Background" Value="#FFD6D6" />
-                    <Setter Property="Foreground" Value="#2D3748" />
+                    <Setter Property="Background" Value="#50E05A5A" />
                     <Setter Property="ToolTip" Value="Падение давления меньше или равно нулю" />
                 </DataTrigger>
             </Style.Triggers>
@@ -46,20 +43,17 @@
         <Style x:Key="ElementRowStyle" TargetType="DataGridRow">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsProblem}" Value="True">
-                    <Setter Property="Background" Value="#FFD6D6" />
-                    <Setter Property="Foreground" Value="#2D3748" />
+                    <Setter Property="Background" Value="#50E05A5A" />
                     <Setter Property="ToolTip" Value="Падение давления меньше или равно нулю" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="MissingRowStyle" TargetType="DataGridRow">
-            <Setter Property="Background" Value="#FFD6D6" />
-            <Setter Property="Foreground" Value="#2D3748" />
+            <Setter Property="Background" Value="#50E05A5A" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsElement}" Value="False">
-                    <Setter Property="Background" Value="#DDE6F0" />
+                    <Setter Property="Background" Value="#405B8DB8" />
                     <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="Foreground" Value="#4A5568" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -68,12 +62,40 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="MinWidth" Value="56" />
             <Setter Property="HorizontalContentAlignment" Value="Right" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
+            <Setter Property="CaretBrush" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
             <Style.Triggers>
                 <Trigger Property="IsReadOnly" Value="True">
-                    <Setter Property="Background" Value="#F0F2F5" />
-                    <Setter Property="Foreground" Value="#7D8696" />
+                    <Setter Property="Background" Value="#20808080" />
+                    <Setter Property="Opacity" Value="0.6" />
                 </Trigger>
             </Style.Triggers>
+        </Style>
+        <!-- Кнопка переключателя разделов: выбранная — акцентной подложкой темы -->
+        <Style x:Key="SegmentButton" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource Toad.Brush.TextDimmed}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Chip" Background="Transparent" CornerRadius="{DynamicResource Toad.Radius.Control}" Padding="14,6" Margin="1,0">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Toad.Brush.Hover}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Toad.Brush.Text}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Toad.Brush.AccentLight}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Toad.Brush.AccentLightText}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </toad:ToadWindow.Resources>
 
@@ -118,8 +140,31 @@
             </Grid>
         </toad:Card>
 
-        <TabControl Grid.Row="1" x:Name="Tabs">
-            <TabItem Header="Главная ветвь">
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Переключатель разделов отчёта в цветах темы -->
+            <Border Grid.Row="0" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="3"
+                    Background="{DynamicResource Toad.Brush.Surface}"
+                    BorderBrush="{DynamicResource Toad.Brush.Border}" BorderThickness="1"
+                    CornerRadius="{DynamicResource Toad.Radius.Control}">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="MainTab" Style="{StaticResource SegmentButton}" GroupName="ReportTabs" IsChecked="True" Content="Главная ветвь" />
+                    <RadioButton x:Name="ChainTab" Style="{StaticResource SegmentButton}" GroupName="ReportTabs" Content="Все цепочки" />
+                    <RadioButton x:Name="ElementTab" Style="{StaticResource SegmentButton}" GroupName="ReportTabs" Content="Все элементы" />
+                    <RadioButton x:Name="MissingTab" Style="{StaticResource SegmentButton}" GroupName="ReportTabs">
+                        <TextBlock>
+                            <Run Text="Недостающие данные (" /><Run Text="{Binding UnfilledCount, Mode=OneWay}" /><Run Text=")" />
+                        </TextBlock>
+                    </RadioButton>
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Row="1">
+            <Grid Visibility="{Binding IsChecked, ElementName=MainTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
                 <DataGrid x:Name="MainGrid"
                           ItemsSource="{Binding MainRows}"
                           AutoGenerateColumns="False"
@@ -137,7 +182,7 @@
                         </ContextMenu>
                     </DataGrid.ContextMenu>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="N" Binding="{Binding OrderText}" Width="56" />
+                        <DataGridTextColumn Header="N" Binding="{Binding OrderText}" Width="72" />
                         <DataGridTextColumn Header="ID" Binding="{Binding Element.Id}" Width="Auto" />
                         <DataGridTemplateColumn Header="Тип" Width="2*">
                             <DataGridTemplateColumn.CellTemplate>
@@ -199,9 +244,9 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-            </TabItem>
+            </Grid>
 
-            <TabItem Header="Все цепочки">
+            <Grid Visibility="{Binding IsChecked, ElementName=ChainTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
                 <DataGrid x:Name="ChainGrid"
                           ItemsSource="{Binding ChainRows}"
                           AutoGenerateColumns="False"
@@ -227,9 +272,9 @@
                         <DataGridTextColumn Header="Маршрут по ID" Binding="{Binding Route}" Width="2*" />
                     </DataGrid.Columns>
                 </DataGrid>
-            </TabItem>
+            </Grid>
 
-            <TabItem Header="Все элементы">
+            <Grid Visibility="{Binding IsChecked, ElementName=ElementTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
                 <DataGrid x:Name="ElementGrid"
                           ItemsSource="{Binding ElementRows}"
                           AutoGenerateColumns="False"
@@ -275,14 +320,9 @@
                         <DataGridTextColumn Header="Источник" Binding="{Binding SourceText}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
-            </TabItem>
+            </Grid>
 
-            <TabItem x:Name="MissingTab">
-                <TabItem.Header>
-                    <TextBlock>
-                        <Run Text="Недостающие данные (" /><Run Text="{Binding UnfilledCount, Mode=OneWay}" /><Run Text=")" />
-                    </TextBlock>
-                </TabItem.Header>
+            <Grid Visibility="{Binding IsChecked, ElementName=MissingTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,6,0,8">
                         <TextBlock Text="Па" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -338,8 +378,9 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
-            </TabItem>
-        </TabControl>
+            </Grid>
+            </Grid>
+        </Grid>
 
         <TextBlock Grid.Row="2" Margin="2,8,0,0" Opacity="0.8" TextWrapping="Wrap" Text="{Binding Status}" />
 

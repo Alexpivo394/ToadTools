@@ -207,5 +207,14 @@ public sealed class ElementEvaluatorTests
     }
 
     [Test]
+    public void UnknownFitting_OnPath_ShowsPathFlow()
+    {
+        var cross = new AirElement { Id = 6, Kind = AirElementKind.Fitting, FittingKind = FittingKind.Cross, Section = D200, FlowM3S = 0.05 };
+        var loss = Default.Evaluate(cross, new FlowContext(0.2, 0.1, 0, D200, D200, null, FlowMode.Pass, true), null, null, null);
+        loss.FlowM3S.ShouldBe(0.2);
+        loss.VelocityMS.ShouldBe(0.2 / D200.Area, 1e-9);
+    }
+
+    [Test]
     public void Status_Texts() => ElementStatus.RequiresInput.Text().ShouldBe("Требует КМС/Па");
 }

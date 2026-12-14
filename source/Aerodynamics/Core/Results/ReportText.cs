@@ -54,6 +54,8 @@ public static class ReportText
         var name = string.IsNullOrWhiteSpace(e.TypeName) ? e.FamilyName : e.TypeName;
         if (string.IsNullOrWhiteSpace(name))
             name = e.CategoryName;
+        if (e.Kind == AirElementKind.Fitting && !string.IsNullOrWhiteSpace(e.FittingKindText) && name != e.FittingKindText)
+            name = $"{e.FittingKindText} · {name}";
         return e.SourceElementId != 0 ? $"{name} [уч.{e.SegmentIndex + 1}/{e.SegmentCount}]" : name;
     }
 
