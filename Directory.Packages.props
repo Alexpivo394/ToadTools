@@ -53,17 +53,17 @@
         <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
 
         <!-- Dependency Injection -->
-        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15"/>
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16"/>
 
         <!-- UI -->
         <PackageVersion Include="Alexpivo394.ToadDesign" Version="1.1.0"/>
 
         <!-- Serialization & Office -->
         <!-- На .NET (Revit 2025+) входит в рантайм; пакет нужен только .NET Framework -->
-        <PackageVersion Include="System.Text.Json" Version="10.0.15"/>
+        <PackageVersion Include="System.Text.Json" Version="10.0.16"/>
         <PackageVersion Include="ClosedXML" Version="0.105.1"/>
         <!-- DPAPI: токен ToadFlow хранится зашифрованным -->
-        <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15"/>
+        <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.16"/>
 
         <!-- net48 facade assemblies: одна версия на все пакеты, которые их тянут -->
         <PackageVersion Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2"/>
