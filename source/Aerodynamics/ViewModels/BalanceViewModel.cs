@@ -63,6 +63,9 @@ public sealed partial class BalanceViewModel : ObservableObject
     [ObservableProperty] private string _toast = "";
     [ObservableProperty] private bool _saved;
 
+    /// <summary>Идёт анимация: таблицы обновляются только в начале и в конце.</summary>
+    public bool Animating { get; set; }
+
     public BalanceViewModel(BalanceResult result, ReportViewModel report)
     {
         Result = result;
@@ -76,7 +79,10 @@ public sealed partial class BalanceViewModel : ObservableObject
 
     public string Title => string.IsNullOrWhiteSpace(Result.SystemName) ? "БАЛАНСИРОВКА СИСТЕМЫ (BETA)" : $"БАЛАНСИРОВКА: {Result.SystemName.ToUpper(Ru)} (BETA)";
 
-    public BalanceState State => BalanceState.At(Result, Progress);
+    private BalanceState? state;
+
+    /// <summary>Состояние при текущем прогрессе; строится один раз на значение прогресса.</summary>
+    public BalanceState State => state ??= BalanceState.At(Result, Progress);
 
     public bool CanUseTools => !Result.IsBlocked && Result.Dampers.Count > 0;
 
@@ -145,7 +151,16 @@ public sealed partial class BalanceViewModel : ObservableObject
             Toast = "Нет подобранных дросселей для записи в отчёт.";
             return;
         }
-        var missing = report.ApplyDamperZetas(Result.Dampers.Select(d => (d.ElementId, d.Zeta)));
+        int missing;
+        try
+        {
+            missing = report.ApplyDamperZetas(Result.Dampers.Select(d => (d.ElementId, d.Zeta)));
+        }
+        catch (Exception ex)
+        {
+            Toast = $"Не удалось записать сопротивление дросселей в отчёт: {ex.Message}";
+            return;
+        }
         if (missing == Result.Dampers.Count)
         {
             Toast = "Не удалось сопоставить дроссели со строками отчёта.";
@@ -155,7 +170,11 @@ public sealed partial class BalanceViewModel : ObservableObject
         Toast = missing > 0 ? $"КМС записан в отчёт · не найдено: {missing}" : "КМС записан в отчёт";
     }
 
-    partial void OnProgressChanged(double value) => RaiseState();
+    partial void OnProgressChanged(double value)
+    {
+        state = null;
+        RaiseState();
+    }
 
     partial void OnSavedChanged(bool value) => OnPropertyChanged(nameof(ExportNote));
 
@@ -166,7 +185,11 @@ public sealed partial class BalanceViewModel : ObservableObject
         OnPropertyChanged(nameof(MismatchText));
         OnPropertyChanged(nameof(MismatchOk));
         OnPropertyChanged(nameof(PathsText));
-        OnPropertyChanged(nameof(DamperRows));
-        OnPropertyChanged(nameof(PathRows));
+        // таблицы обновляются в крайних точках: при анимации не пересобираются на каждом кадре
+        if (Progress <= 1e-6 || Progress >= 0.999999 || !Animating)
+        {
+            OnPropertyChanged(nameof(DamperRows));
+            OnPropertyChanged(nameof(PathRows));
+        }
     }
 }

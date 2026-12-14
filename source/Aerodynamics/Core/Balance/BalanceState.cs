@@ -28,11 +28,17 @@ public sealed class BalanceState
         var baseCritical = r.Paths.Select(x => x.BasePa).DefaultIfEmpty(0).Max();
         double BaseMismatch(BalancePath x) => baseCritical > 1e-9 ? Math.Abs(baseCritical - x.BasePa) / baseCritical * 100 : 0;
 
-        foreach (var id in r.Graph.Depth.Keys)
+        // элемент → пути через него (один проход по путям вместо поиска в каждом)
+        var byElement = new Dictionary<long, List<BalancePath>>();
+        foreach (var path in r.Paths)
+            foreach (var id in path.ElementIds)
+            {
+                if (!byElement.TryGetValue(id, out var list))
+                    byElement[id] = list = [];
+                list.Add(path);
+            }
+        foreach (var (id, through) in byElement)
         {
-            var through = r.Paths.Where(x => x.ElementIds.Contains(id)).ToList();
-            if (through.Count == 0)
-                continue;
             LinePressure[id] = through.Max(x => x.BasePa + (x.FinalPa - x.BasePa) * Progress);
             Critical[id] = final ? through.Any(x => x.IsCritical) : through.Any(x => Math.Abs(x.BasePa - baseCritical) <= 1e-6);
             Mismatch[id] = final ? through.Any(x => !x.IsBalanced) : through.Any(x => BaseMismatch(x) > BalanceSolver.Tolerance);

@@ -31,7 +31,11 @@ public static class BalanceGraphBuilder
 
     public static BalanceGraph Build(AirNetwork net, IReadOnlyCollection<long> members, IReadOnlyDictionary<long, ElementLoss> losses, PathResult? main)
     {
-        var set = members.Where(net.Contains).ToHashSet();
+        // оборудование — только примыкающее к элементам группы: чужой вентилятор не делает источник неоднозначным
+        var candidates = members.Where(net.Contains).ToHashSet();
+        var set = candidates.Where(id => net.Get(id).Kind != AirElementKind.Equipment
+                                         || net.Neighbors(id).Any(n => candidates.Contains(n) && net.Get(n).Kind != AirElementKind.Equipment))
+            .ToHashSet();
         var elements = set.OrderBy(id => id).Select(net.Get).ToList();
         IEnumerable<long> Neighbors(long id) => net.Neighbors(id).Where(set.Contains);
 

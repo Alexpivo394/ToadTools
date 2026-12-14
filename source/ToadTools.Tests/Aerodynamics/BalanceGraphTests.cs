@@ -114,4 +114,14 @@ public sealed class BalanceGraphTests
         new BalanceDiagnostic(DiagnosticLevel.Error, "x", []).Text.ShouldBe("Ошибка: x");
         new BalanceDiagnostic(DiagnosticLevel.Warning, "y", []).Text.ShouldBe("Предупреждение: y");
     }
+
+    [Test]
+    public void FanOutsideGroup_DoesNotBlock()
+    {
+        // второй вентилятор в сети, но к элементам группы не примыкает
+        var net = new Graphs().Fan(1, 0.5, 2).Duct(2, 0.5, 1, 3).Terminal(3, 0.5, 2).Fan(50, 0.3, 51).Duct(51, 0.3, 50).Build();
+        var g = BalanceGraphBuilder.Build(net, [1, 2, 3, 50], new Dictionary<long, ElementLoss>(), null);
+        g.IsBlocked.ShouldBeFalse();
+        g.SourceId.ShouldBe(1);
+    }
 }

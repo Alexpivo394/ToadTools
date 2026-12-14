@@ -50,33 +50,36 @@ public sealed partial class ReportView
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 
     /// <summary>Балансировка выбранной группы: ввод сохраняется в модель, отчёт сворачивается до закрытия окна балансировки.</summary>
+    private bool balancing;
+
     private async void OnBalance(object sender, RoutedEventArgs e)
     {
+        if (balancing)
+            return;
         if (!viewModel.CanBalance)
         {
             viewModel.Status = "Балансировка недоступна для ручного участка. Выполните полный расчёт системы.";
             return;
         }
-        if (viewModel.HasUnsavedInputs)
-            await viewModel.SaveInputsCommand.ExecuteAsync(null);
-        Balance.BalanceView window;
+        balancing = true;
         try
         {
-            window = new Balance.BalanceView(new BalanceViewModel(viewModel.CreateBalance(), viewModel)) { Owner = this };
+            if (viewModel.HasUnsavedInputs)
+                await viewModel.SaveInputsCommand.ExecuteAsync(null);
+            // окно балансировки подчинено отчёту; отчёт не сворачивается — иначе Windows прячет и подчинённое окно
+            var window = new Balance.BalanceView(new BalanceViewModel(viewModel.CreateBalance(), viewModel)) { Owner = this };
+            window.Closed += (_, _) =>
+            {
+                balancing = false;
+                Activate();
+            };
+            window.Show();
         }
         catch (Exception ex)
         {
+            balancing = false;
             ToadDialogService.Show("Аэродинамика", $"Не удалось выполнить балансировку:\n{ex.Message}", DialogButtons.OK, DialogIcon.Error);
-            return;
         }
-        window.Closed += (_, _) =>
-        {
-            if (WindowState == WindowState.Minimized)
-                WindowState = WindowState.Normal;
-            Activate();
-        };
-        window.Show();
-        WindowState = WindowState.Minimized;
     }
 
     private static IEnumerable<ElementRowViewModel> MainSelection(DataGrid grid) =>

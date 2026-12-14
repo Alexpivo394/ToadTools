@@ -145,8 +145,8 @@ public static class BalanceRenderer
         var r = vm.Result;
         var damperRows = allRows ? r.Dampers.ToList() : r.Dampers.Skip(page.DamperStart).Take(page.DamperCount).ToList();
         var pathRows = allRows ? r.Paths.ToList() : r.Paths.Skip(page.PathStart).Take(page.PathCount).ToList();
-        var showDampers = allRows || page.Schematic || page.DamperCount > 0;
-        var showPaths = allRows || page.Schematic || page.PathCount > 0;
+        var showDampers = allRows || page.DamperCount > 0;
+        var showPaths = allRows || page.PathCount > 0;
         var diagnostics = page.Schematic ? r.Diagnostics : [];
         var schemaWidth = schematic is null ? 0 : Math.Min(1800, schematic.Width);
         var schemaHeight = schematic is null ? 0 : schematic.Height * schemaWidth / Math.Max(1, schematic.Width);

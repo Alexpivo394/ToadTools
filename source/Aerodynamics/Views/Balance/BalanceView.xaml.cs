@@ -90,6 +90,7 @@ public sealed partial class BalanceView
             viewModel.ShowFinal();
             return;
         }
+        viewModel.Animating = true;
         viewModel.Progress = 0;
         animationStart = DateTime.Now;
         PlayButton.Content = "Остановить";
@@ -112,6 +113,7 @@ public sealed partial class BalanceView
     private void StopAnimation()
     {
         timer.Stop();
+        viewModel.Animating = false;
         PlayButton.Content = "Показать расчёт";
     }
 
@@ -179,14 +181,14 @@ public sealed partial class BalanceView
         if (node.Kind == BalanceNodeKind.Damper)
         {
             DampersTab.IsChecked = true;
-            DamperGrid.SelectedItem = viewModel.DamperRows.FirstOrDefault(r => r.Damper.ElementId == node.ElementId);
+            DamperGrid.SelectedItem = DamperGrid.Items.OfType<DamperRowViewModel>().FirstOrDefault(r => r.Damper.ElementId == node.ElementId);
             if (DamperGrid.SelectedItem is not null)
                 DamperGrid.ScrollIntoView(DamperGrid.SelectedItem);
         }
         else if (node.Kind == BalanceNodeKind.Terminal)
         {
             PathsTab.IsChecked = true;
-            PathGrid.SelectedItem = viewModel.PathRows.FirstOrDefault(r => r.Path.TerminalId == node.ElementId);
+            PathGrid.SelectedItem = PathGrid.Items.OfType<BalancePathRowViewModel>().FirstOrDefault(r => r.Path.TerminalId == node.ElementId);
             if (PathGrid.SelectedItem is not null)
                 PathGrid.ScrollIntoView(PathGrid.SelectedItem);
         }
@@ -219,21 +221,26 @@ public sealed partial class BalanceView
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 
-    /// <summary>Экспорт берёт итог балансировки (Б1): холст рисуется при прогрессе 1, отображение окна не меняется.</summary>
+    /// <summary>
+    /// Экспорт берёт итог балансировки (Б1) и всю систему с подписями: холст рисуется при прогрессе 1 без фильтра,
+    /// отображение окна потом возвращается как было.
+    /// </summary>
     private BitmapSource FinalSchematic()
     {
-        var progress = viewModel.Progress;
+        var (progress, filter, labels) = (viewModel.Progress, viewModel.Filter, viewModel.ShowLabels);
         try
         {
-            if (progress < 1)
-                viewModel.Progress = 1;
+            viewModel.Progress = 1;
+            viewModel.Filter = BalanceFilter.All;
+            viewModel.ShowLabels = true;
             var layout = BalanceLayouter.Layout(viewModel.Result, viewModel.Report.Session.Network, viewModel.View);
             return BalanceRenderer.Render(viewModel, layout);
         }
         finally
         {
-            if (progress < 1)
-                viewModel.Progress = progress;
+            viewModel.Progress = progress;
+            viewModel.Filter = filter;
+            viewModel.ShowLabels = labels;
         }
     }
 
@@ -258,7 +265,7 @@ public sealed partial class BalanceView
             var schematic = FinalSchematic();
             if (pdf)
             {
-                var pages = BalanceSheet.Plan(viewModel.Result.Dampers.Count, viewModel.Result.Paths.Count)
+                var pages = BalanceSheet.Plan(viewModel.Result.Dampers.Count, viewModel.Result.Paths.Count, schematic.Width, schematic.Height)
                     .Select((page, i) => BalanceRenderer.Sheet(viewModel, page.Schematic ? schematic : null, page, i + 1))
                     .Select(b => (b.PixelWidth, b.PixelHeight, SchematicRenderer.Rgb(b)))
                     .ToList();
