@@ -51,7 +51,7 @@ public static class SchematicLayouter
     private const double MinHeight = 400;
     private const double BadgeSize = 26;
     private const double SymbolRadius = 12;
-    private const double MinStub = 8;
+    private const double MinStub = 16;
     private static readonly double Cos30 = Math.Sqrt(3) / 2;
     private static readonly double[] Radii = [18, 28, 40, 54, 70, 88, 108, 132];
     private static readonly double[] Angles = [-90, 90, -45, 45, -135, 135, 0, 180, -60, 60, -120, 120, -20, 20, -160, 160];
