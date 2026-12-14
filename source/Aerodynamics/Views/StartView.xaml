@@ -1,0 +1,114 @@
+<toad:ToadWindow
+    x:Class="Aerodynamics.Views.StartView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:toad="urn:toaddesign"
+    xmlns:ui="clr-namespace:ToadTools.UI.Controls;assembly=ToadTools.UI"
+    xmlns:viewModels="clr-namespace:Aerodynamics.ViewModels"
+    xmlns:uiConverters="clr-namespace:ToadTools.UI.Converters;assembly=ToadTools.UI"
+    d:DataContext="{d:DesignInstance Type=viewModels:StartViewModel}"
+    mc:Ignorable="d"
+    Title="Аэродинамика"
+    WindowStartupLocation="CenterOwner"
+    SizeToContent="Height"
+    Width="560"
+    MinWidth="480"
+    ResizeMode="NoResize"
+    TitleIcon="Wind"
+    Fill="Background">
+
+    <toad:ToadWindow.TitleBarContent>
+        <ui:SettingsButton />
+    </toad:ToadWindow.TitleBarContent>
+
+    <StackPanel Margin="20,6,20,18">
+        <TextBlock Margin="2,0,0,12" Opacity="0.7" TextWrapping="Wrap"
+                   Text="Выберите систему вентиляции. Недостающие КМС и сопротивления можно заполнить в отчёте." />
+
+        <toad:Card Padding="14,10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Системы по" />
+                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Modes}" SelectedIndex="{Binding ModeIndex}" />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,10,0,0" VerticalAlignment="Center" Text="Система" />
+                <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,10,0,0"
+                          IsEditable="True"
+                          IsTextSearchEnabled="True"
+                          ItemsSource="{Binding Systems}"
+                          DisplayMemberPath="Name"
+                          SelectedItem="{Binding SelectedSystem}"
+                          Text="{Binding SystemText, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Grid.Row="2" Grid.Column="1" Margin="2,6,0,0" Opacity="0.7" TextWrapping="Wrap" Text="{Binding SystemSummary}" />
+            </Grid>
+        </toad:Card>
+
+        <toad:Card Padding="14,10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Температура воздуха, °C" />
+                <toad:TextBox Grid.Row="0" Grid.Column="1" Width="110" HorizontalAlignment="Left"
+                              Text="{Binding TemperatureText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Text="{Binding AirHint}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Opacity" Value="0.7" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TemperatureInvalid}" Value="True">
+                                    <Setter Property="Foreground" Value="#C0392B" />
+                                    <Setter Property="Opacity" Value="1" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,10,0,0" VerticalAlignment="Center" Text="Запас, %" />
+                <toad:TextBox Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Width="110" HorizontalAlignment="Left"
+                              Text="{Binding ReserveText, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,10,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Text="Параметр потерь арматуры и решёток" />
+                <ComboBox Grid.Row="3" Grid.Column="1" Margin="0,10,0,0" IsEditable="True"
+                          ItemsSource="{Binding PressureParameters}"
+                          Text="{Binding SelectedPressureParameter, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+        </toad:Card>
+
+        <CheckBox Margin="2,2,0,0" IsChecked="{Binding VerboseLog}" Content="Подробный журнал расчёта" />
+
+        <TextBlock Margin="2,12,0,0" Opacity="0.75" TextWrapping="Wrap" Text="{Binding Status}" />
+
+        <DockPanel Margin="0,16,0,0" LastChildFill="False">
+            <toad:Button DockPanel.Dock="Left" Content="Участок вручную" Icon="Pointer"
+                         ToolTip="Выбрать в модели начальный и конечный элементы участка"
+                         Command="{Binding PickManualCommand}" />
+            <toad:Button DockPanel.Dock="Right" Content="Закрыть" Icon="X" Margin="10,0,0,0" Click="OnClose" />
+            <toad:Button DockPanel.Dock="Right" Content="Рассчитать" Icon="Calculator" Variant="Filled"
+                         IsEnabled="{Binding CanCalculate}"
+                         Command="{Binding CalculateCommand}" />
+        </DockPanel>
+    </StackPanel>
+</toad:ToadWindow>

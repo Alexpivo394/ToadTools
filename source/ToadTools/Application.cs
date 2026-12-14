@@ -176,6 +176,10 @@ namespace ToadTools
             //ОВ
             var panelOv = CreatePanel("ОВ", MediaColor.FromRgb(255, 209, 220));
 
+            panelOv.AddPushButton<Commands.AerodynamicsCommand>("Аэро-\nдинамика")
+                .WithIcon("Aerodynamics")
+                .WithInfo("Аэродинамический расчёт системы\nвоздуховодов: главная ветвь, цепочки,\nручной ввод КМС и сопротивлений, Excel.", "Aerodynamics");
+
             var warm = panelOv.AddPullDownButton("Теплопотери", "Теплопотери");
             warm.WithIcon("WarmSync").WithInfo("Обмен температурой и теплопотерями\nмежду пространствами и Excel.", "WarmSync");
             warm.AddPushButton<Commands.RenameSpacesCommand>("Заполнение номеров пространств").WithIcon("WarmSync")

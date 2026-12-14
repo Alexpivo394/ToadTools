@@ -77,6 +77,8 @@ public sealed class MissingRowViewModel(MissingDataKind kind, string groupText, 
 
     public ElementRowViewModel? Element { get; } = element;
 
+    public bool HasElement => Element is not null;
+
     public long Id { get; } = id;
 
     public string TypeText => Element is null && Id == 0 ? $"{groupText} ({count})" : Element?.TypeText ?? "";

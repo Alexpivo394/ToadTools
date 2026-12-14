@@ -19,7 +19,8 @@ public sealed class AeroSession(
     string pressureParameter,
     string systemName,
     bool flagOtherSystems,
-    (long Start, long End)? manual)
+    (long Start, long End)? manual,
+    IReadOnlyList<MissingDataItem>? extraMissing = null)
 {
     public AirNetwork Network => network;
 
@@ -44,9 +45,9 @@ public sealed class AeroSession(
         var result = manual is { } m
             ? calculator.CalculateManualPath(systemName, network, m.Start, m.End)
             : calculator.Calculate(systemName, network, progress, flagOtherSystems);
-        if (dropped.Count == 0)
+        if (dropped.Count == 0 && extraMissing is not { Count: > 0 })
             return result;
-        var missing = result.Missing.Concat(dropped).OrderBy(i => i.Kind).ThenBy(i => i.ElementId).ToList();
+        var missing = result.Missing.Concat(dropped).Concat(extraMissing ?? []).OrderBy(i => i.Kind).ThenBy(i => i.ElementId).ToList();
         return result with { Missing = missing };
     }
 }

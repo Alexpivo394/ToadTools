@@ -21,6 +21,7 @@ public sealed partial class ReportViewModel : ObservableObject
     private readonly IReportActions actions;
     private Dictionary<InputKey, ManualInput?>? undo;
     private IReadOnlyList<long>? manualMainIds;
+    private bool recalculating;
 
     [ObservableProperty] private SystemResult _result;
     [ObservableProperty] private int _selectedGroupIndex;
@@ -100,6 +101,8 @@ public sealed partial class ReportViewModel : ObservableObject
 
     partial void OnSelectedGroupIndexChanged(int value)
     {
+        if (recalculating)
+            return;
         ManualMain = null;
         manualMainIds = null;
         Rebuild();
@@ -310,6 +313,8 @@ public sealed partial class ReportViewModel : ObservableObject
         return actions.CopyAsync(string.Join(Environment.NewLine, ids));
     }
 
+    public Task CopyTextAsync(string text) => actions.CopyAsync(text);
+
     public Task CopyRowsAsync(IEnumerable<ElementRowViewModel> rows)
     {
         var lines = rows.Select(r => string.Join("\t", r.Id, r.TypeText, r.SizeText, r.FlowText, r.VelocityText, r.TotalText, r.SourceText)).ToList();
@@ -387,7 +392,11 @@ public sealed partial class ReportViewModel : ObservableObject
         var index = SelectedGroupIndex;
         Result = Session.Calculate();
         if (index >= Result.Groups.Count)
-            SetProperty(ref _selectedGroupIndex, 0, nameof(SelectedGroupIndex));
+        {
+            recalculating = true;
+            SelectedGroupIndex = 0;
+            recalculating = false;
+        }
         if (manualMainIds is not null)
         {
             var same = SelectedGroup?.AllChains.FirstOrDefault(c => c.Items.Select(i => i.Element.Id).SequenceEqual(manualMainIds));
