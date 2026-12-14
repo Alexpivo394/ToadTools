@@ -393,6 +393,8 @@
         <TextBlock Grid.Row="2" Margin="2,8,0,0" Opacity="0.8" TextWrapping="Wrap" Text="{Binding Status}" />
 
         <DockPanel Grid.Row="3" Margin="0,10,0,0" LastChildFill="False">
+            <toad:Button DockPanel.Dock="Left" Content="Балансировка (beta)" Icon="Adjustments" Margin="0,0,10,0"
+                         IsEnabled="{Binding CanBalance}" ToolTip="{Binding BalanceTooltip}" ToolTipService.ShowOnDisabled="True" Click="OnBalance" />
             <toad:Button DockPanel.Dock="Left" Content="Выгрузить в Excel" Icon="TableExport" Click="OnExportExcel" />
             <toad:Button DockPanel.Dock="Left" Content="Сохранить ввод в модель" Icon="DeviceFloppy" Margin="10,0,0,0"
                          ToolTip="Записать ручные КМС, Па и источники в модель (одна запись в истории отмены)"

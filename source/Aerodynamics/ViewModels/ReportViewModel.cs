@@ -283,6 +283,13 @@ public sealed partial class ReportViewModel : ObservableObject
         return actions.ShowAsync(ids);
     }
 
+    /// <summary>Выделить элементы модели по id (из окна балансировки).</summary>
+    public Task ShowIdsAsync(IEnumerable<long> ids)
+    {
+        var list = ids.Where(id => id != 0).Distinct().ToList();
+        return list.Count == 0 ? Task.CompletedTask : actions.ShowAsync(list);
+    }
+
     public Task ShowChainsAsync(IEnumerable<ChainRowViewModel> chains)
     {
         var ids = chains.SelectMany(c => c.Ids).Distinct().ToList();

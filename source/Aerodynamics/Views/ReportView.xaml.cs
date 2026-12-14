@@ -49,6 +49,36 @@ public sealed partial class ReportView
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 
+    /// <summary>Балансировка выбранной группы: ввод сохраняется в модель, отчёт сворачивается до закрытия окна балансировки.</summary>
+    private async void OnBalance(object sender, RoutedEventArgs e)
+    {
+        if (!viewModel.CanBalance)
+        {
+            viewModel.Status = "Балансировка недоступна для ручного участка. Выполните полный расчёт системы.";
+            return;
+        }
+        if (viewModel.HasUnsavedInputs)
+            await viewModel.SaveInputsCommand.ExecuteAsync(null);
+        Balance.BalanceView window;
+        try
+        {
+            window = new Balance.BalanceView(new BalanceViewModel(viewModel.CreateBalance(), viewModel)) { Owner = this };
+        }
+        catch (Exception ex)
+        {
+            ToadDialogService.Show("Аэродинамика", $"Не удалось выполнить балансировку:\n{ex.Message}", DialogButtons.OK, DialogIcon.Error);
+            return;
+        }
+        window.Closed += (_, _) =>
+        {
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            Activate();
+        };
+        window.Show();
+        WindowState = WindowState.Minimized;
+    }
+
     private static IEnumerable<ElementRowViewModel> MainSelection(DataGrid grid) =>
         grid.SelectedItems.OfType<MainRowViewModel>().Where(r => r.Element is not null).Select(r => r.Element!);
 
