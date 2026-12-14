@@ -128,4 +128,37 @@ public sealed class SystemCalculatorTests
         r.Groups[0].IsSupply.ShouldBeTrue();
         r.Groups[0].MainChain!.Items[0].Element.Id.ShouldBe(100);
     }
+
+    [Test]
+    public void AllElements_OffMain_UseTheirHighestLossChain()
+    {
+        var r = Calculate(Systems.SupplyTee().Build());
+        var branch = r.Groups[0].AllChains.Single(c => c.Items.Any(i => i.Element.Id == 30));
+        r.AllElements.Single(l => l.ElementId == 3).ShouldBe(branch.Items.Single(i => i.Element.Id == 3).Loss);
+        r.AllElements.Single(l => l.ElementId == 10).ShouldBe(r.Groups[0].MainChain!.Items.Single(i => i.Element.Id == 10).Loss);
+    }
+
+    [Test]
+    public void GroupWithoutMainChain_IsExplained()
+    {
+        var f = Systems.SupplyTee();
+        f.SystemName = "В1";
+        f.SystemType = "Вытяжная система";
+        f.Duct(4, (20, 0, 0), (25, 0, 0), 0.2, 300);
+        var r = Calculate(f.Build());
+        r.Groups.Single(g => !g.IsSupply).MainChain.ShouldBeNull();
+        r.Missing.ShouldContain(m => m.Kind == MissingDataKind.NoMainChain && m.Text.Contains("Вытяжная система"));
+    }
+
+    [Test]
+    public void MainChain_EndingAtOpenDuct_IsWarned()
+    {
+        // в середине притока воздуховод без системы не попал в расчёт: цепочка обрывается на открытом конце
+        var f = new NetworkFixture()
+            .Duct(1, (0, 0, 0), (5, 0, 0), 0.315, 600)
+            .Terminal(20, (5, 0, 0), 0.315, 600, pressurePa: 30)
+            .Link(1, 1, 20, 0);
+        var r = Calculate(f.Build());
+        r.Missing.ShouldContain(m => m.Kind == MissingDataKind.OpenEnd && m.ElementId == 1);
+    }
 }

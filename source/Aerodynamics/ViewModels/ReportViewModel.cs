@@ -379,10 +379,12 @@ public sealed partial class ReportViewModel : ObservableObject
     }
 
     /// <summary>Закрытие окна: несохранённый ввод записывается в модель (О2).</summary>
-    public async Task OnClosingAsync()
+    /// <returns>false — ввод записать не удалось, он остался только в окне.</returns>
+    public async Task<bool> OnClosingAsync()
     {
         if (HasUnsavedInputs)
             await SaveInputsCommand.ExecuteAsync(null);
+        return !HasUnsavedInputs;
     }
 
     // ---- пересчёт и строки ----
@@ -449,19 +451,29 @@ public sealed partial class ReportViewModel : ObservableObject
         MainRows = rows;
         ChainRows = SelectedGroup?.AllChains.Select(c => new ChainRowViewModel(c, SelectedGroup.SystemTypeName)).ToList() ?? [];
 
+        // Вне главной ветви — в контексте самого нагруженного пути через элемент (там известен режим тройника и врезки).
+        var pathRows = new Dictionary<long, ElementRowViewModel>();
+        var otherChains = (SelectedGroup?.AllChains ?? []).OrderByDescending(c => c.TotalPa)
+            .Concat(Result.Groups.Where(g => g != SelectedGroup).SelectMany(g => g.AllChains).OrderByDescending(c => c.TotalPa));
+        foreach (var chain in otherChains)
+        foreach (var item in chain.Items)
+            if (!mainRows.ContainsKey(item.Element.Id) && !pathRows.ContainsKey(item.Element.Id))
+                pathRows[item.Element.Id] = RowFor(item, "");
         var all = Result.AllElements
             .Where(l => Session.Network.Contains(l.ElementId))
-            .Select(l => mainRows.TryGetValue(l.ElementId, out var r) ? r : new ElementRowViewModel(this, Session.Network.Get(l.ElementId), l, null, false, ""))
+            .Select(l => mainRows.TryGetValue(l.ElementId, out var r) ? r
+                : pathRows.TryGetValue(l.ElementId, out var p) ? p
+                : new ElementRowViewModel(this, Session.Network.Get(l.ElementId), l, null, false, ""))
             .ToList();
         ElementRows = all;
         MissingRows = BuildMissing(all);
         RaiseSummary();
     }
 
-    private ElementRowViewModel RowFor(PathItem item)
+    private ElementRowViewModel RowFor(PathItem item, string? section = null)
     {
         FlowMode? mode = item.Roles?.Mode ?? (item.Element.FittingKind == FittingKind.Tap ? item.Context?.Mode : null);
-        return new ElementRowViewModel(this, item.Element, item.Loss, mode, true, item.SectionNumber);
+        return new ElementRowViewModel(this, item.Element, item.Loss, mode, true, section ?? item.SectionNumber);
     }
 
     private List<MissingRowViewModel> BuildMissing(List<ElementRowViewModel> all)

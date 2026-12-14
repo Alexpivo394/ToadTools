@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Aerodynamics.ViewModels;
 using Microsoft.Win32;
+using ToadTools.UI.Models;
 using ToadTools.UI.Services;
 
 namespace Aerodynamics.Views;
@@ -28,7 +29,14 @@ public sealed partial class ReportView
         if (!closingSaved && viewModel.HasUnsavedInputs)
         {
             e.Cancel = true;
-            await viewModel.OnClosingAsync();
+            if (!await viewModel.OnClosingAsync())
+            {
+                var answer = ToadDialogService.Show("Аэродинамика",
+                    $"{viewModel.Status}\n\nЗакрыть отчёт без сохранения? Ручной ввод будет потерян.",
+                    DialogButtons.YesNo, DialogIcon.Warning);
+                if (answer != "Yes")
+                    return;
+            }
             closingSaved = true;
             Close();
             return;

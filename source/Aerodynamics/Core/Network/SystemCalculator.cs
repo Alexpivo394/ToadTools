@@ -61,13 +61,31 @@ public sealed class SystemCalculator(AirProperties air, string fittingMethod, Fu
                 $"Главная ветвь системы «{systemName}» не найдена: нет пути от воздухораспределителя до вентилятора, наружной решётки или открытого конца. " +
                 "Проверьте, что воздухораспределители подключены к сети и у воздуховодов задан расход.");
 
+        // Элемент показывается в контексте самого нагруженного пути через него; на главной ветви — по ней.
         var losses = standalone.ToDictionary(p => p.Key, p => p.Value);
+        foreach (var chain in groups.SelectMany(g => g.AllChains).OrderBy(c => c.TotalPa))
+        foreach (var item in chain.Items)
+            losses[item.Element.Id] = item.Loss;
         foreach (var g in groups)
         foreach (var item in g.MainChain?.Items ?? [])
             losses[item.Element.Id] = item.Loss;
         var allElements = network.Elements.Keys.OrderBy(id => id).Select(id => losses[id]).ToList();
         var pathItems = groups.SelectMany(g => g.AllChains.Concat(g.MainChain is null ? [] : [g.MainChain])).SelectMany(p => p.Items);
-        var missing = MissingDataCollector.Collect(network.Elements, allElements, pathItems, flagOtherSystems ? systemName : "");
+        var warnings = new List<MissingDataItem>();
+        foreach (var g in groups)
+        {
+            if (g.MainChain is null)
+            {
+                warnings.Add(new MissingDataItem(MissingDataKind.NoMainChain, 0,
+                    $"Группа «{g.SystemTypeName}»: главная ветвь не найдена — нет пути от воздухораспределителя до вентилятора, наружной решётки или открытого конца"));
+                continue;
+            }
+            foreach (var end in new[] { g.MainChain.Items[0].Element, g.MainChain.Items[^1].Element }.Distinct())
+                if (end.Kind is AirElementKind.Duct or AirElementKind.FlexDuct or AirElementKind.Fitting && end.HasOpenConnector)
+                    warnings.Add(new MissingDataItem(MissingDataKind.OpenEnd, end.DisplayElementId,
+                        "Главная ветвь заканчивается открытым концом — проверьте, что сеть не разорвана (элемент без системы, неподключённый коннектор)"));
+        }
+        var missing = MissingDataCollector.Collect(network.Elements, allElements, pathItems, flagOtherSystems ? systemName : "", warnings);
         return new SystemResult(systemName, air, groups, missing, allElements);
     }
 

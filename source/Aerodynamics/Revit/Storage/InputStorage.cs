@@ -34,11 +34,15 @@ internal static class InputStorage
                 var owner = WorksharingUtils.GetWorksharingTooltipInfo(document, storage.Id).Owner;
                 return new SaveResult(SaveOutcome.Busy, $"Хранилище ручного ввода системы занято пользователем {owner} — ввод не сохранён, повторите позже.");
             }
+            if (storage is not null && document.IsWorkshared
+                && WorksharingUtils.GetModelUpdatesStatus(document, storage.Id) == ModelUpdatesStatus.UpdatedInCentral)
+                return new SaveResult(SaveOutcome.Busy, "Хранилище ручного ввода обновлено в центральной модели — синхронизируйтесь и сохраните снова.");
 
             using var transaction = new Transaction(document, TransactionName);
             transaction.Start();
             context.Save(systemName, set);
-            transaction.Commit();
+            if (transaction.Commit() != TransactionStatus.Committed)
+                return new SaveResult(SaveOutcome.Failed, "Revit отменил запись ручного ввода — ввод не сохранён.");
             return new SaveResult(SaveOutcome.Saved, "Ручной ввод сохранён в модели.");
         }
         catch (Exception ex)

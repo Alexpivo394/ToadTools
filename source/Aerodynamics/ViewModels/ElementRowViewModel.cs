@@ -37,6 +37,11 @@ public sealed class ElementRowViewModel
 
     public string SectionNumber { get; }
 
+    /// <summary>Режим тройника или врезки на пути, по которому показан элемент — чей ввод правится.</summary>
+    public string ModeText => Element.FittingKind is FittingKind.Tee or FittingKind.Tap
+        ? Mode switch { FlowMode.Pass => "Проход", FlowMode.Branch => "Ответвление", _ => "" }
+        : "";
+
     public string TypeText => ReportText.TypeText(Element);
 
     public string FlowText => ReportText.Flow(Loss.FlowM3S);

@@ -183,4 +183,25 @@ public sealed class ReportViewModelTests
         await vm.CopyIdsAsync([Row(vm, 10), Row(vm, 20)]);
         actions.Copied.ShouldHaveSingleItem().ShouldBe($"10{Environment.NewLine}20");
     }
+
+    [Test]
+    public void ElementRows_TeeOffMainPath_EditableWithMode()
+    {
+        var (vm, _) = Create();
+        var branch = vm.ChainRows.First(c => c.Path.Items.Any(i => i.Element.Id == 30));
+        vm.AcceptAsMainChain(branch);
+        var tee = vm.ElementRows.Single(r => r.Element.Id == 10);
+        tee.IsEditable.ShouldBeTrue();
+        tee.ModeText.ShouldNotBeNullOrEmpty();
+    }
+
+    [Test]
+    public async Task CloseWithFailedSave_ReportsNotSaved()
+    {
+        var (vm, actions) = Create();
+        vm.ApplyBulkPa(15);
+        actions.Next = new SaveResult(SaveOutcome.Busy, "занято");
+        (await vm.OnClosingAsync()).ShouldBeFalse();
+        vm.HasUnsavedInputs.ShouldBeTrue();
+    }
 }

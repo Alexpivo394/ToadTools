@@ -121,6 +121,10 @@
                         <ComboBox MinWidth="260" ItemsSource="{Binding Groups}" SelectedIndex="{Binding SelectedGroupIndex}" />
                     </StackPanel>
                     <TextBlock TextWrapping="Wrap" FontSize="13" Text="{Binding Summary}" />
+                    <TextBlock Margin="0,6,0,0" FontWeight="SemiBold" Foreground="{DynamicResource Toad.Brush.Warning}"
+                               Text="● Есть несохранённый ручной ввод — он запишется в модель при закрытии или по кнопке «Сохранить ввод в модель»"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasUnsavedInputs, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}" />
                     <TextBlock Margin="0,6,0,0" Cursor="Hand" FontWeight="SemiBold" Foreground="#8A452B"
                                ToolTip="Открыть список элементов без потерь давления"
                                Text="{Binding UnfilledText}" MouseLeftButtonUp="OnUnfilledClick" />
@@ -308,6 +312,7 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Метод КМС" Binding="{Binding MethodText}" Width="*" />
+                        <DataGridTextColumn Header="Режим" Binding="{Binding ModeText}" Width="Auto" />
                         <DataGridTemplateColumn Header="Сопр., Па" Width="Auto">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

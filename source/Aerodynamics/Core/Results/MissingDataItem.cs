@@ -15,7 +15,9 @@ public enum MissingDataKind
     SegmentInputDropped,
     RevitDensityMismatch,
     TypeFilterRelaxed,
-    OtherSystem
+    OtherSystem,
+    OpenEnd,
+    NoMainChain
 }
 
 /// <summary>Строка списка «Недостающие данные»: что не так и с каким элементом.</summary>
