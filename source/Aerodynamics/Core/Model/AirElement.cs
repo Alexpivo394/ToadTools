@@ -46,6 +46,12 @@ public sealed class AirElement
     public bool AngleDefaulted { get; init; }
 
     public bool IsFan { get; init; }
+
+    /// <summary>Открытый конец участка воздуховода (у участков нет своих коннекторов).</summary>
+    public bool OpenEnd { get; init; }
+
+    /// <summary>У элемента есть неподключённый воздушный коннектор или открытый конец.</summary>
+    public bool HasOpenConnector => OpenEnd || Connectors.Any(c => c.IsOpen);
     public bool IsOutdoorGrille { get; init; }
 
     public IReadOnlyList<AirConnector> Connectors { get; init; } = [];
@@ -85,6 +91,7 @@ public sealed class AirElement
         public IReadOnlyList<AirConnector> Connectors = source.Connectors;
         public IReadOnlyList<Point3> AxisPoints = source.AxisPoints;
         public long SourceElementId = source.SourceElementId;
+        public bool OpenEnd = source.OpenEnd;
         public int SegmentIndex = source.SegmentIndex;
         public int SegmentCount = source.SegmentCount;
 
@@ -115,6 +122,7 @@ public sealed class AirElement
             AngleDefaulted = source.AngleDefaulted,
             IsFan = source.IsFan,
             IsOutdoorGrille = source.IsOutdoorGrille,
+            OpenEnd = OpenEnd,
             Connectors = Connectors,
             AxisPoints = AxisPoints,
             SourceElementId = SourceElementId,
