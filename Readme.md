@@ -63,7 +63,8 @@
 | **Лотки** | [Кабельные лотки](https://github.com/Alexpivo394/ToadTools/wiki/CableTrays) | Пишет артикулы и наименования, красит лотки по типу, исполнению и крышкам |
 | | [Разместить крышки](https://github.com/Alexpivo394/ToadTools/wiki/CreateCover) | Ставит невидимые крышки лотков, чтобы они попали в спецификацию |
 | **Сети связи** | [Структурная схема](https://github.com/Alexpivo394/ToadTools/wiki/SSPlan) | Строит структурную схему по выбранной панели на чертёжном виде |
-| **ОВ** | [Синхронизация теплопотерь](https://github.com/Alexpivo394/ToadTools/wiki/WarmSync) | Переносит температуру и теплопотери между пространствами Revit и Excel |
+| **ОВ** | [Аэродинамика](https://github.com/Alexpivo394/ToadTools/wiki/Aerodynamics) | Аэродинамический расчёт систем воздуховодов: главная ветвь, ручной ввод КМС, схема, балансировка дросселями |
+| | [Синхронизация теплопотерь](https://github.com/Alexpivo394/ToadTools/wiki/WarmSync) | Переносит температуру и теплопотери между пространствами Revit и Excel |
 | **АР** | [Открывание дверей](https://github.com/Alexpivo394/ToadTools/wiki/DoorSide) | Записывает сторону открывания в параметр двери |
 | | [Основание отделки](https://github.com/Alexpivo394/ToadTools/wiki/ParamToFinish) | Переносит значение стены-основания в отделочную стену |
 | **КР** | [Армирование по цвету](https://github.com/Alexpivo394/ToadTools/wiki/ReinforcementByColor) | Заменяет цветовые области семействами армирования |
