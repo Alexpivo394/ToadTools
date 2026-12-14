@@ -21,6 +21,9 @@ public sealed partial class ReportView
         ThemePreference.Apply();
         this.viewModel = viewModel;
         DataContext = viewModel;
+        viewModel.SchematicPng = () => viewModel.Schematic is { Message: null } layout
+            ? Schematic.SchematicRenderer.Png(Schematic.SchematicRenderer.Render(layout))
+            : null;
     }
 
     /// <summary>Закрытие: несохранённый ручной ввод сначала записывается в модель.</summary>

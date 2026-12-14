@@ -330,6 +330,9 @@ public sealed partial class ReportViewModel : ObservableObject
         return actions.CopyAsync(string.Join(Environment.NewLine, lines));
     }
 
+    /// <summary>Картинка схемы для Excel (рисует окно: растр строится в WPF).</summary>
+    public Func<byte[]?>? SchematicPng { get; set; }
+
     public void ExportExcel(string path)
     {
         if (SelectedGroup is null)
@@ -339,7 +342,16 @@ public sealed partial class ReportViewModel : ObservableObject
         }
         try
         {
-            ExcelReport.Save(path, Result, SelectedGroup, ManualMain, ReservePercent);
+            byte[]? png = null;
+            try
+            {
+                png = SchematicPng?.Invoke();
+            }
+            catch (Exception)
+            {
+                // без картинки отчёт всё равно нужен
+            }
+            ExcelReport.Save(path, Result, SelectedGroup, ManualMain, ReservePercent, png);
             Status = $"Отчёт сохранён: {path}";
         }
         catch (Exception ex)

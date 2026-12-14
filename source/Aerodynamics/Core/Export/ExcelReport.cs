@@ -1,3 +1,4 @@
+using System.IO;
 using Aerodynamics.Core.Results;
 using ClosedXML.Excel;
 
@@ -16,13 +17,16 @@ public static class ExcelReport
     private static readonly XLColor BorderColor = XLColor.FromArgb(208, 213, 221);
 
     /// <param name="manualMain">Ветвь, выбранная человеком как главная (иначе главная ветвь группы).</param>
-    public static void Save(string path, SystemResult r, GroupResult group, PathResult? manualMain, double reservePercent)
+    /// <param name="schematicPng">Картинка схемы (PNG) для листа «Схема»; null — без листа.</param>
+    public static void Save(string path, SystemResult r, GroupResult group, PathResult? manualMain, double reservePercent, byte[]? schematicPng = null)
     {
         var main = manualMain ?? group.MainChain;
         using var book = new XLWorkbook();
         Summary(book.AddWorksheet("Сводка"), r, main, reservePercent);
         MainSheet(book.AddWorksheet("Основное направление"), main);
         Chains(book.AddWorksheet("Цепочки"), group);
+        if (schematicPng is { Length: > 0 })
+            Schematic(book.AddWorksheet("Схема"), $"Аэродинамика: {r.SystemName} — схема", schematicPng);
         Missing(book.AddWorksheet("Недостающие данные"), r);
         foreach (var ws in book.Worksheets)
             ws.ShowGridLines = false;
@@ -185,6 +189,17 @@ public static class ExcelReport
         ws.Range(1, 1, Math.Max(1, row - 1), header.Length).SetAutoFilter();
         ws.Columns(1, header.Length).AdjustToContents();
         MinWidth(ws, 8, 36);
+    }
+
+    /// <summary>Лист схемы: заголовок и картинка 1:1 в точке (10, 40).</summary>
+    private static void Schematic(IXLWorksheet ws, string title, byte[] png)
+    {
+        var range = ws.Range(1, 1, 1, 4);
+        ws.Cell(1, 1).Value = title;
+        TitleStyle(range, ws.Row(1));
+        ws.Column(1).Width = 20;
+        using var stream = new MemoryStream(png);
+        ws.AddPicture(stream).MoveTo(10, 40);
     }
 
     private static void Missing(IXLWorksheet ws, SystemResult r)
