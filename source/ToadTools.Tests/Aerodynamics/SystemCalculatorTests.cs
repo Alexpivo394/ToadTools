@@ -113,4 +113,19 @@ public sealed class SystemCalculatorTests
         var ex = Should.Throw<InvalidOperationException>(() => Calculate(f.Build()));
         ex.Message.ShouldContain("не найдена");
     }
+
+    [Test]
+    public void SupplyDetected_FromClassification_WhenTypeNameIsNeutral()
+    {
+        var elements = Systems.SupplyTee(type: "ПС1").Build()
+            .Select(e => e.Kind == AirElementKind.Equipment ? e : new AirElement
+            {
+                Id = e.Id, UniqueId = e.UniqueId, Kind = e.Kind, FittingKind = e.FittingKind, Section = e.Section, LengthM = e.LengthM,
+                RoughnessM = e.RoughnessM, FlowM3S = e.FlowM3S, DevicePressureLossPa = e.DevicePressureLossPa, AxisPoints = e.AxisPoints,
+                Connectors = e.Connectors, SystemName = e.SystemName, SystemTypeName = e.SystemTypeName, SystemClassification = "SupplyAir"
+            }).ToList();
+        var r = Calculate(elements);
+        r.Groups[0].IsSupply.ShouldBeTrue();
+        r.Groups[0].MainChain!.Items[0].Element.Id.ShouldBe(100);
+    }
 }

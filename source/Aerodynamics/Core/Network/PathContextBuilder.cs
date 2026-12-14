@@ -75,7 +75,7 @@ public static class PathContextBuilder
     public static bool IsSupply(IReadOnlyList<long> path, AirNetwork net)
     {
         var types = path.Select(net.Get).Where(e => e.Kind != AirElementKind.Equipment)
-            .Select(e => string.IsNullOrWhiteSpace(e.SystemTypeName) ? e.SystemClassification : e.SystemTypeName)
+            .Select(e => $"{e.SystemTypeName} {e.SystemClassification}".Trim())
             .Where(t => !string.IsNullOrWhiteSpace(t))
             .GroupBy(t => t)
             .OrderByDescending(g => g.Count())

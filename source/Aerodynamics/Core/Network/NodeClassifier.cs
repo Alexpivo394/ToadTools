@@ -26,7 +26,7 @@ public sealed class NodeClassifier
 {
     public const double Eps = 1.0 / 3600;
 
-    private static readonly string[] OutdoorWords = ["наруж", "улич", "фасад", "внеш", "забор", "выброс", "рнк", "outside", "outdoor", "external", "facade", "louver"];
+    public static readonly string[] OutdoorWords = ["наруж", "улич", "фасад", "внеш", "забор", "выброс", "рнк", "outside", "outdoor", "external", "facade", "louver"];
     private static readonly string[] CapWords = ["заглуш", "plug", "end cap", "endcap", "blank"];
     private static readonly string[] SilencerWords = ["шумоглуш", "silencer", "attenuator", "глушител", "sound attenuator"];
 

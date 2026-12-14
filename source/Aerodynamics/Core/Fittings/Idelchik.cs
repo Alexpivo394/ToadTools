@@ -274,8 +274,8 @@ public static class Idelchik
         return null;
     }
 
-    /// <summary>Радиус поворота прямоугольного отвода по положению и направлениям двух коннекторов, м; 0, если не найден.</summary>
-    private static double BendRadius(AirElement e)
+    /// <summary>Радиус поворота по оси отвода по положению и направлениям двух коннекторов, м; 0, если не найден.</summary>
+    public static double BendRadius(AirElement e)
     {
         var two = e.Connectors.Where(x => x.Section.Area > 0).OrderByDescending(x => x.Section.Area).Take(2).ToList();
         if (two.Count < 2)

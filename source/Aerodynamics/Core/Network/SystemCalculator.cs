@@ -52,7 +52,7 @@ public sealed class SystemCalculator(AirProperties air, string fittingMethod, Fu
             var main = mainPath is null ? null : Path($"Основное направление: {typeName}", mainPath, nodes, network);
             var isSupply = main is not null
                 ? PathContextBuilder.IsSupply(main.Items.Select(i => i.Element.Id).ToList(), network)
-                : ElementEvaluator.IsSupply(typeName);
+                : ElementEvaluator.IsSupply(typeName) || members.Select(network.Get).Any(e => e.Kind != AirElementKind.Equipment && ElementEvaluator.IsSupply(e.SystemClassification));
             groups.Add(new GroupResult(typeName, isSupply, main, all, main?.TotalPa ?? 0, main?.LinearPa ?? 0, main?.LocalPa ?? 0));
         }
 
