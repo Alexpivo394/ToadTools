@@ -84,6 +84,7 @@ public sealed class AirElement
     public sealed class Builder(AirElement source)
     {
         public long Id = source.Id;
+        public Section Section = source.Section;
         public double LengthM = source.LengthM;
         public double FlowM3S = source.FlowM3S;
         public double? VelocityMS = source.VelocityMS;
@@ -108,7 +109,7 @@ public sealed class AirElement
             SystemName = source.SystemName,
             SystemTypeName = source.SystemTypeName,
             SystemClassification = source.SystemClassification,
-            Section = source.Section,
+            Section = Section,
             LengthM = LengthM,
             RoughnessM = source.RoughnessM,
             FlowM3S = FlowM3S,

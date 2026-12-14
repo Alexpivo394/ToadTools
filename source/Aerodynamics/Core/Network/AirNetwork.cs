@@ -7,10 +7,13 @@ public sealed class AirNetwork
 {
     private readonly Dictionary<long, AirElement> elements;
     private readonly Dictionary<long, IReadOnlyList<long>> neighbors;
+    private readonly IReadOnlyDictionary<long, IReadOnlyList<long>> aliases;
 
-    public AirNetwork(Dictionary<long, AirElement> elements, Dictionary<long, SortedSet<long>> adjacency)
+    public AirNetwork(Dictionary<long, AirElement> elements, Dictionary<long, SortedSet<long>> adjacency,
+        IReadOnlyDictionary<long, IReadOnlyList<long>>? aliases = null)
     {
         this.elements = elements;
+        this.aliases = aliases ?? new Dictionary<long, IReadOnlyList<long>>();
         neighbors = elements.Keys.ToDictionary(id => id, id => adjacency.TryGetValue(id, out var set) ? (IReadOnlyList<long>)set.ToList() : []);
     }
 
@@ -22,6 +25,30 @@ public sealed class AirNetwork
 
     /// <summary>Соседи по возрастанию id.</summary>
     public IReadOnlyList<long> Neighbors(long id) => neighbors.TryGetValue(id, out var list) ? list : [];
+
+    /// <summary>
+    /// Подключён ли коннектор к элементу: напрямую, через физический воздуховод участка
+    /// или через удалённую проходную деталь.
+    /// </summary>
+    public bool Touches(AirConnector connector, long target)
+    {
+        var physical = PhysicalId(target);
+        foreach (var id in Expand(connector.ConnectedElementIds, 0))
+            if (id == target || id == physical || PhysicalId(id) == physical)
+                return true;
+        return false;
+    }
+
+    private IEnumerable<long> Expand(IReadOnlyList<long> ids, int depth)
+    {
+        foreach (var id in ids)
+        {
+            yield return id;
+            if (depth < 8 && aliases.TryGetValue(id, out var around))
+                foreach (var inner in Expand(around, depth + 1))
+                    yield return inner;
+        }
+    }
 
     /// <summary>Id физического элемента модели (для участка — id исходного воздуховода).</summary>
     public long PhysicalId(long id) => elements.TryGetValue(id, out var e) ? e.DisplayElementId : id;
