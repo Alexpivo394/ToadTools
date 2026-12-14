@@ -1,4 +1,5 @@
 using Aerodynamics.Core;
+using Aerodynamics.Core.Balance;
 using Aerodynamics.Core.Export;
 using Aerodynamics.Core.Fittings;
 using Aerodynamics.Core.Model;
@@ -360,6 +361,46 @@ public sealed partial class ReportViewModel : ObservableObject
         }
     }
 
+    // ---- балансировка ----
+
+    /// <summary>Балансировка — только после полного расчёта системы и при найденной главной ветви группы.</summary>
+    public bool CanBalance => !Session.IsManual && SelectedGroup?.MainChain is not null;
+
+    public string BalanceTooltip => CanBalance
+        ? "Подобрать углы дросселей при фиксированных проектных расходах (beta)"
+        : "Балансировка доступна только после полного расчёта системы";
+
+    /// <summary>Балансировка выбранной группы по текущему расчёту.</summary>
+    public BalanceResult CreateBalance() =>
+        BalanceSolver.Solve(Session.Network, SelectedGroup!, Result.AllElements.GroupBy(l => l.ElementId).ToDictionary(g => g.Key, g => g.First()),
+            Session.Air, Session.SystemName);
+
+    /// <summary>Подобранные КМС дросселей — в ручной КМС отчёта (округление до 0,01); возвращает число ненайденных.</summary>
+    public int ApplyDamperZetas(IEnumerable<(long ElementId, double Zeta)> zetas)
+    {
+        var missing = 0;
+        var applied = 0;
+        foreach (var (id, zeta) in zetas)
+        {
+            if (!Session.Network.Contains(id))
+            {
+                missing++;
+                continue;
+            }
+            Session.Inputs.Set(InputKey.For(Session.Network.Get(id), null), new ManualInput(ReportText.Round(zeta, 2), null, null));
+            applied++;
+        }
+        if (applied > 0)
+        {
+            undo = null;
+            UndoBulkCommand.NotifyCanExecuteChanged();
+            HasUnsavedInputs = true;
+            Status = $"КМС дросселей записан в отчёт: {applied}.";
+            Recalculate();
+        }
+        return missing;
+    }
+
     // ---- запись в модель ----
 
     [RelayCommand]
@@ -556,5 +597,7 @@ public sealed partial class ReportViewModel : ObservableObject
         OnPropertyChanged(nameof(TotalWithReserveText));
         OnPropertyChanged(nameof(UnfilledCount));
         OnPropertyChanged(nameof(UnfilledText));
+        OnPropertyChanged(nameof(CanBalance));
+        OnPropertyChanged(nameof(BalanceTooltip));
     }
 }

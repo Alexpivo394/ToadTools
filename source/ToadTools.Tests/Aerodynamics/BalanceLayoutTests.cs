@@ -13,6 +13,14 @@ public sealed class BalanceLayoutTests
     /// <summary>Вентилятор 1 → воздуховод 2 → тройник 3 → {воздуховод 4 → решётка 5; дроссель 6 → воздуховод 7 → решётка 8}.</summary>
     internal static (BalanceResult Result, AirNetwork Net) Solved()
     {
+        var net = NetworkBuilder.Build(Elements(), new NetworkDiagnostics());
+        var air = AirProperties.Default;
+        var sr = new SystemCalculator(air, "по умолчанию", (_, _) => null).Calculate("П1", net);
+        return (BalanceSolver.Solve(net, sr.Groups[0], sr.AllElements.ToDictionary(l => l.ElementId), air, "П1"), net);
+    }
+
+    internal static List<AirElement> Elements()
+    {
         var g = new Graphs()
             .Fan(1, 0.5, 2).Duct(2, 0.5, 1, 3).Fitting(3, 0.5, 2, 4, 6)
             .Duct(4, 0.3, 3, 5).Terminal(5, 0.3, 4)
@@ -25,10 +33,7 @@ public sealed class BalanceLayoutTests
             7 => e.With(b => b.RevitPressureDropPa = 3),
             _ => e
         }).ToList();
-        var net = NetworkBuilder.Build(elements, new NetworkDiagnostics());
-        var air = AirProperties.Default;
-        var sr = new SystemCalculator(air, "по умолчанию", (_, _) => null).Calculate("П1", net);
-        return (BalanceSolver.Solve(net, sr.Groups[0], sr.AllElements.ToDictionary(l => l.ElementId), air, "П1"), net);
+        return elements;
     }
 
     [Test]
