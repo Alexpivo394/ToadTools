@@ -25,6 +25,7 @@ public sealed record HoverInfo(string Title, string Size, string Flow, string Ve
 /// <param name="PathRunsTowardTerminal">Знак решётки в конце трассы (иначе в начале).</param>
 /// <param name="TipAlongPath">Острие перехода по ходу трассы.</param>
 /// <param name="Parent">Индекс узла главной ветви для отростка, иначе −1.</param>
+/// <param name="LossPa">Полные потери элемента, Па (у отростка 0).</param>
 public sealed record SchematicNode(
     long ElementId,
     long DisplayId,
@@ -37,7 +38,8 @@ public sealed record SchematicNode(
     bool PathRunsTowardTerminal,
     bool TipAlongPath,
     HoverInfo Hover,
-    int Parent);
+    int Parent,
+    double LossPa = 0);
 
 /// <summary>Схема главной ветви: узлы по ходу воздуха, отростки ответвлений, итоги.</summary>
 public sealed record SchematicModel(

@@ -58,7 +58,7 @@ public static class SchematicBuilder
 
         public SchematicNode ToRecord(bool supply, bool tip) => new(
             Element.Id, Element.DisplayElementId, SectionOf(Item.SectionNumber), Symbol, Path, Element.Kind == AirElementKind.FlexDuct,
-            supply, Face, TowardTerminal, tip, Hover(Element, Item.Loss), -1);
+            supply, Face, TowardTerminal, tip, Hover(Element, Item.Loss), -1, Item.Loss.TotalPa);
     }
 
     private static SymbolKind Symbol(AirElement e) => e.Kind switch
