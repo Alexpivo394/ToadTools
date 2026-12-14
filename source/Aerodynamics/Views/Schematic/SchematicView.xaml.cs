@@ -24,11 +24,22 @@ public sealed partial class SchematicView
     private double zoom = 1;
     private SchematicHit? lastHit;
 
+    private bool dirty = true;
+
     public SchematicView()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => Attach(DataContext as ReportViewModel);
+        // растр строится, только когда раздел виден: правки в таблицах не перерисовывают скрытую схему
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible && dirty)
+                Redraw();
+        };
     }
+
+    /// <summary>Множитель растра под масштаб экрана — схема не размывается при 125–150 %.</summary>
+    private double ScreenScale => Math.Max(1, VisualTreeHelper.GetDpi(this).DpiScaleX);
 
     private void Attach(ReportViewModel? vm)
     {
@@ -48,12 +59,18 @@ public sealed partial class SchematicView
 
     private void Redraw()
     {
+        if (!IsVisible)
+        {
+            dirty = true;
+            return;
+        }
+        dirty = false;
         HideHover();
         var layout = viewModel?.Schematic;
         var error = viewModel?.SchematicError;
         try
         {
-            bitmap = layout is null ? null : SchematicRenderer.Render(layout);
+            bitmap = layout is null ? null : SchematicRenderer.Render(layout, ScreenScale);
         }
         catch (Exception ex)
         {
@@ -89,7 +106,7 @@ public sealed partial class SchematicView
         if (bitmap is null || Scroller.ViewportWidth < 8 || Scroller.ViewportHeight < 8)
             zoom = 1;
         else
-            zoom = Math.Min(Scroller.ViewportWidth / bitmap.PixelWidth, Scroller.ViewportHeight / bitmap.PixelHeight);
+            zoom = Math.Min(Scroller.ViewportWidth / bitmap.Width, Scroller.ViewportHeight / bitmap.Height);
         ApplyZoom();
     }
 

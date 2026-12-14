@@ -263,7 +263,8 @@ public static class SchematicLayouter
     private static HoverInfo SectionHover(int section, List<SchematicNode> nodes)
     {
         var sum = nodes.Sum(n => n.LossPa);
-        var representative = nodes.OrderByDescending(n => PolyLength3(n.Path)).First();
+        var ducts = nodes.Where(n => n.Symbol == SymbolKind.None).ToList();
+        var representative = (ducts.Count > 0 ? ducts : nodes).OrderByDescending(n => PolyLength3(n.Path)).First();
         return new HoverInfo($"Участок {section}", representative.Hover.Size, representative.Hover.Flow, representative.Hover.Velocity, ReportText.Pa(sum));
     }
 

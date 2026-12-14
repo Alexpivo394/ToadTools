@@ -74,6 +74,11 @@ public sealed class SchematicBuilderTests
         var stub = m.Stubs.ShouldHaveSingleItem();
         stub.ElementId.ShouldBe(10);
         (stub.Path[^1] - stub.Path[0]).Z.ShouldBe(0.6, 1e-9);
+        // данных ответвления нет — подсказка не выдаёт расход и сечение магистрали за ответвление
+        stub.Hover.Title.ShouldBe("Ответвление");
+        stub.Hover.Size.ShouldBe("D400");
+        stub.Hover.Flow.ShouldBe("—");
+        stub.Hover.Velocity.ShouldBe("—");
     }
 
     [Test]

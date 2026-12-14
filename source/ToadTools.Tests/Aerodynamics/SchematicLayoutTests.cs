@@ -135,4 +135,14 @@ public sealed class SchematicLayoutTests
         SchematicPalette.Section(13).ShouldBe(SchematicPalette.Section(1));
         SchematicPalette.Section(0).ShouldBe(new Rgb(0x2B, 0x3A, 0x4E));
     }
+
+    [Test]
+    public void BadgeHover_UsesLongestDuct_NotBridge()
+    {
+        HoverInfo H(string size) => new("t", size, "1", "1", "1");
+        var fan = new SchematicNode(1, 1, 1, SymbolKind.Equipment, [new Point3(0, 0, 0), new Point3(10, 0, 0)], false, true, default, true, true, H("вентилятор"), -1, 5);
+        var duct = new SchematicNode(2, 2, 1, SymbolKind.None, [new Point3(10, 0, 0), new Point3(12, 0, 0)], false, true, default, true, true, H("D200"), -1, 1);
+        var l = SchematicLayouter.Layout(new SchematicModel("T", "П1", [fan, duct], [], 6, 10, 6.6));
+        l.Badges.Single().Hover.Size.ShouldBe("D200");
+    }
 }

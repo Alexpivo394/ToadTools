@@ -210,8 +210,11 @@ public static class SchematicBuilder
                 var neighbor = network.Neighbors(n.Element.Id).Select(network.Get)
                     .FirstOrDefault(x => !mainIds.Contains(x.Id) && network.Touches(c, x.Id));
                 var e = neighbor ?? n.Element;
-                var title = neighbor is null ? "Ответвление" : TitleOf(neighbor);
-                var hover = new HoverInfo(title, Size(e), ReportText.Flow(e.FlowM3S) + " м³/ч", ReportText.Velocity(e.Velocity) + " м/с", "—");
+                // без соседа — только данные самого коннектора: расход магистрали за расход ответвления не выдаём
+                var hover = neighbor is null
+                    ? new HoverInfo("Ответвление", string.IsNullOrEmpty(c.Section.SizeText) ? "—" : c.Section.SizeText,
+                        c.FlowM3S > 0 ? ReportText.Flow(c.FlowM3S) + " м³/ч" : "—", "—", "—")
+                    : new HoverInfo(TitleOf(neighbor), Size(neighbor), ReportText.Flow(neighbor.FlowM3S) + " м³/ч", ReportText.Velocity(neighbor.Velocity) + " м/с", "—");
                 result.Add(new SchematicNode(e.Id, e.DisplayElementId, SectionOf(n.Item.SectionNumber), SymbolKind.None,
                     [junction, junction + dir * StubLength], false, supply, default, true, true, hover, i));
             }
