@@ -127,7 +127,10 @@ public static class BalanceRenderer
             if (label is not null)
             {
                 var text = Format(label, Regular, 11, Rgb(43, 58, 78), 360);
-                var box = new Rect(c.X + 14, c.Y - text.Height / 2 - 2, text.Width + 10, text.Height + 4);
+                // решётки — листья дерева, подпись справа; остальным справа мешают линия и следующий узел — подпись над маркером
+                var box = node.Kind == BalanceNodeKind.Terminal
+                    ? new Rect(c.X + 14, c.Y - text.Height / 2 - 2, text.Width + 10, text.Height + 4)
+                    : new Rect(c.X - 8, c.Y - 16 - text.Height - 4, text.Width + 10, text.Height + 4);
                 var border = noData ? Rgb(224, 163, 58) : mismatch ? Rgb(211, 84, 69) : Rgb(190, 200, 212);
                 dc.DrawRoundedRectangle(new SolidColorBrush(MediaColor.FromArgb(238, 255, 255, 255)), new Pen(new SolidColorBrush(border), 1), box, 4, 4);
                 dc.DrawText(text, new WpfPoint(box.X + 5, box.Y + 2));

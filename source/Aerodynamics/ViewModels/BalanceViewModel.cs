@@ -82,6 +82,9 @@ public sealed partial class BalanceViewModel : ObservableObject
 
     public bool IsBlocked => Result.IsBlocked;
 
+    /// <summary>Экспорт доступен и без дросселей (отчёт о невязках), но не при блоке.</summary>
+    public bool CanExport => !Result.IsBlocked;
+
     public string CriticalText => Result.IsBlocked ? "—" : State.CriticalPa.ToString("0.#", Ru) + " Па";
 
     public string MismatchText => Result.IsBlocked ? "—" : State.MaxMismatch.ToString("0.#", Ru) + "%";

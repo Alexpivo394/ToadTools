@@ -153,7 +153,8 @@ public static class BalanceLayouter
                 lines.Add(new BalanceLine(id, [pc, centers[id]]));
         }
         var nodes = centers.Select(kv => new BalanceNode(kv.Key, kv.Value, KindOf(r, kv.Key))).ToList();
-        return new BalanceCanvas(Math.Max(MinWidth, (maxX - minX) * scale + 110), Math.Max(MinHeight, (maxY - minY) * scale + 110), lines, nodes);
+        // справа запас под подписи решёток
+        return new BalanceCanvas(Math.Max(MinWidth, (maxX - minX) * scale + 110 + 160), Math.Max(MinHeight, (maxY - minY) * scale + 110), lines, nodes);
     }
 
     /// <summary>Тепловая карта: синий → зелёный (0,35) → жёлтый (0,7) → красный.</summary>

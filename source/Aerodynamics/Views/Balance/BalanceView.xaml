@@ -190,8 +190,8 @@
             <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Opacity="0.7" MaxWidth="520" TextTrimming="CharacterEllipsis"
                        Text="{Binding CurveText}" ToolTip="{Binding CurveText}" />
             <toad:Button DockPanel.Dock="Right" Content="Закрыть" Icon="X" Margin="8,0,0,0" Click="OnClose" />
-            <toad:Button DockPanel.Dock="Right" Content="Экспорт PDF" Icon="FileExport" Margin="8,0,0,0" IsEnabled="{Binding CanUseTools}" Click="OnExportPdf" />
-            <toad:Button DockPanel.Dock="Right" Content="Экспорт PNG" Icon="Photo" Margin="8,0,0,0" IsEnabled="{Binding CanUseTools}" Click="OnExportPng" />
+            <toad:Button DockPanel.Dock="Right" Content="Экспорт PDF" Icon="FileExport" Margin="8,0,0,0" IsEnabled="{Binding CanExport}" Click="OnExportPdf" />
+            <toad:Button DockPanel.Dock="Right" Content="Экспорт PNG" Icon="Photo" Margin="8,0,0,0" IsEnabled="{Binding CanExport}" Click="OnExportPng" />
             <toad:Button DockPanel.Dock="Right" Content="Сохранить сопротивление дросселей" Icon="DeviceFloppy" Variant="Filled" IsEnabled="{Binding CanUseTools}" Click="OnSave" />
         </DockPanel>
     </Grid>
