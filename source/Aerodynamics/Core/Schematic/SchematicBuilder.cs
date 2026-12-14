@@ -22,6 +22,7 @@ public static class SchematicBuilder
         for (var i = 0; i < items.Count; i++)
             nodes.Add(new Node(items[i], Symbol(items[i].Element), FaceOf(items[i].Element, network)));
 
+        Orient(nodes);
         Extend(nodes);
         Stitch(nodes);
         var mainNodes = nodes.Select((n, i) => n.ToRecord(supply, TipAlongPath(nodes, i))).ToList();
@@ -80,6 +81,44 @@ public static class SchematicBuilder
         if (c is null || c.Direction.Length <= 1e-9)
             return new Vector3(0, 0, -1);
         return c.Direction * (-1 / c.Direction.Length);
+    }
+
+    /// <summary>
+    /// Сначала все трассы из нескольких точек разворачиваются по ходу воздуха: начало — ближе к предыдущему узлу
+    /// (у первого узла — дальше от следующего). Мостики потом строятся уже к правильным концам.
+    /// </summary>
+    private static void Orient(List<Node> nodes)
+    {
+        Point3? Anchor(int j)
+        {
+            var n = nodes[j];
+            if (n.Path.Count >= 2)
+                return n.Path[^1];
+            if (n.Path.Count == 1)
+                return n.Path[0];
+            return n.Element.Connectors.Count > 0 ? n.Fallback : null;
+        }
+
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            var path = nodes[i].Path;
+            if (path.Count < 2)
+                continue;
+            Point3? before = null;
+            for (var j = i - 1; j >= 0 && before is null; j--)
+                before = Anchor(j);
+            if (before is { } b)
+            {
+                if (path[^1].DistanceTo(b) + 1e-9 < path[0].DistanceTo(b))
+                    path.Reverse();
+                continue;
+            }
+            Point3? after = null;
+            for (var j = i + 1; j < nodes.Count && after is null; j++)
+                after = nodes[j].Path.Count > 0 ? Mean(nodes[j].Path) : nodes[j].Element.Connectors.Count > 0 ? nodes[j].Fallback : null;
+            if (after is { } a && path[0].DistanceTo(a) + 1e-9 < path[^1].DistanceTo(a))
+                path.Reverse();
+        }
     }
 
     /// <summary>Шаг A: трассы без точек достраиваются по соседям; решётка — короткий отрезок по лицу.</summary>

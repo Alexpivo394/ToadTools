@@ -113,4 +113,18 @@ public sealed class SchematicBuilderTests
         m.Main[2].Hover.Title.ShouldBe("Тройник");
         m.Main[1].Hover.Flow.ShouldBe("1\u00A0000 м³/ч");
     }
+
+    [Test]
+    public void ReversedDuctAxis_IsDrawnForward_NoBacktracking()
+    {
+        // ось воздуховода 2 в модели идёт от решётки к тройнику
+        var f = Systems.SupplyTee().Change(2, e => e.With(b => b.AxisPoints = [e.AxisPoints[1], e.AxisPoints[0]]));
+        var (m, _, _) = Build(f);
+        var duct = m.Main.Single(n => n.ElementId == 2);
+        duct.Path[^1].X.ShouldBe(15, 1e-6);
+        var tee = m.Main.Single(n => n.ElementId == 10);
+        tee.Path.Max(p => p.X).ShouldBeLessThan(5.2);
+        for (var i = 1; i < m.Main.Count; i++)
+            Distance(m.Main[i].Path[0], m.Main[i - 1].Path[^1]).ShouldBeLessThan(1e-6);
+    }
 }
