@@ -58,4 +58,18 @@ public sealed class PdfImageTests
         zlib.CopyTo(output);
         output.ToArray().ShouldBe(pixels);
     }
+
+    [Test]
+    public void Pdf_MultiPage_ValidXref()
+    {
+        var pdf = PdfImage.WritePages([(20, 10, Pixels(20, 10)), (30, 10, Pixels(30, 10)), (10, 10, Pixels(10, 10))]);
+        var text = Text(pdf);
+        text.ShouldContain("/Count 3");
+        var startxref = int.Parse(Regex.Match(text, @"startxref\s+(\d+)").Groups[1].Value);
+        var offsets = Regex.Matches(text.Substring(startxref), @"(\d{10}) 00000 n").Cast<Match>().Select(m => int.Parse(m.Groups[1].Value)).ToList();
+        offsets.Count.ShouldBe(11);
+        for (var i = 0; i < offsets.Count; i++)
+            text.Substring(offsets[i]).ShouldStartWith($"{i + 1} 0 obj");
+        Regex.Matches(text, "/Type /Page /Parent").Count.ShouldBe(3);
+    }
 }

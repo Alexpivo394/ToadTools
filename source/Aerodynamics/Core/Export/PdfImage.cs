@@ -17,23 +17,20 @@ public static class PdfImage
 
     /// <param name="rgb">Пиксели по строкам сверху вниз, 3 байта (R, G, B) на пиксель.</param>
     /// <param name="dpi">Разрешение растра: 72/dpi pt на пиксель.</param>
-    public static byte[] Write(int widthPx, int heightPx, byte[] rgb, double dpi = 200)
-    {
-        if (widthPx <= 0 || heightPx <= 0 || rgb.Length != widthPx * heightPx * 3)
-            throw new ArgumentException("Размер растра не совпадает с числом пикселей.", nameof(rgb));
+    public static byte[] Write(int widthPx, int heightPx, byte[] rgb, double dpi = 200) => WritePages([(widthPx, heightPx, rgb)], dpi);
 
-        var natural = 72 / dpi;
-        var fit = Math.Min((PageWidth - 2 * PageMargin) / widthPx, (PageHeight - 2 * PageMargin) / heightPx);
-        var s = Math.Min(natural, fit);
-        var w = widthPx * s;
-        var h = heightPx * s;
-        var x = (PageWidth - w) / 2;
-        var y = (PageHeight - h) / 2;
-        var image = Zlib(rgb);
-        var content = Encoding.ASCII.GetBytes($"q {N(w)} 0 0 {N(h)} {N(x)} {N(y)} cm /Im0 Do Q");
+    /// <summary>Несколько листов A4 альбомных, по картинке на лист.</summary>
+    public static byte[] WritePages(IReadOnlyList<(int Width, int Height, byte[] Rgb)> pages, double dpi = 200)
+    {
+        if (pages.Count == 0)
+            throw new ArgumentException("Нет листов.", nameof(pages));
+        foreach (var (w, h, rgb) in pages)
+            if (w <= 0 || h <= 0 || rgb.Length != w * h * 3)
+                throw new ArgumentException("Размер растра не совпадает с числом пикселей.", nameof(pages));
 
         using var pdf = new MemoryStream();
-        var offsets = new long[6];
+        var objectCount = 2 + pages.Count * 3;
+        var offsets = new long[objectCount + 1];
         void Ascii(string text)
         {
             var bytes = Encoding.ASCII.GetBytes(text);
@@ -54,16 +51,31 @@ public static class PdfImage
 
         Ascii("%PDF-1.4\n");
         Object(1, "<< /Type /Catalog /Pages 2 0 R >>");
-        Object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        Object(3, $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {N(PageWidth)} {N(PageHeight)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
-        Object(4, $"<< /Type /XObject /Subtype /Image /Width {widthPx} /Height {heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {image.Length} >>", image);
-        Object(5, $"<< /Length {content.Length} >>", content);
+        var kids = string.Join(" ", Enumerable.Range(0, pages.Count).Select(i => $"{3 + i * 3} 0 R"));
+        Object(2, $"<< /Type /Pages /Kids [{kids}] /Count {pages.Count} >>");
+        for (var i = 0; i < pages.Count; i++)
+        {
+            var (widthPx, heightPx, rgb) = pages[i];
+            var page = 3 + i * 3;
+            var natural = 72 / dpi;
+            var fit = Math.Min((PageWidth - 2 * PageMargin) / widthPx, (PageHeight - 2 * PageMargin) / heightPx);
+            var s = Math.Min(natural, fit);
+            var w = widthPx * s;
+            var h = heightPx * s;
+            var x = (PageWidth - w) / 2;
+            var y = (PageHeight - h) / 2;
+            var image = Zlib(rgb);
+            var content = Encoding.ASCII.GetBytes($"q {N(w)} 0 0 {N(h)} {N(x)} {N(y)} cm /Im0 Do Q");
+            Object(page, $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {N(PageWidth)} {N(PageHeight)}] /Resources << /XObject << /Im0 {page + 1} 0 R >> >> /Contents {page + 2} 0 R >>");
+            Object(page + 1, $"<< /Type /XObject /Subtype /Image /Width {widthPx} /Height {heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {image.Length} >>", image);
+            Object(page + 2, $"<< /Length {content.Length} >>", content);
+        }
 
         var xref = pdf.Position;
-        Ascii("xref\n0 6\n0000000000 65535 f \n");
-        for (var i = 1; i <= 5; i++)
+        Ascii($"xref\n0 {objectCount + 1}\n0000000000 65535 f \n");
+        for (var i = 1; i <= objectCount; i++)
             Ascii($"{offsets[i]:D10} 00000 n \n");
-        Ascii($"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        Ascii($"trailer\n<< /Size {objectCount + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
         return pdf.ToArray();
     }
 
