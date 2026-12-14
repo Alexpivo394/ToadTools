@@ -39,6 +39,13 @@ public sealed class AirNetwork
         return false;
     }
 
+    /// <summary>Соседи удалённой проходной детали (пусто, если id не удалялся).</summary>
+    public IReadOnlyList<long> RemovedNeighbors(long id) => aliases.TryGetValue(id, out var around) ? around : [];
+
+    /// <summary>Участки воздуховода по порядку (пусто, если воздуховод не делился).</summary>
+    public IReadOnlyList<AirElement> Segments(long physicalId) =>
+        elements.Values.Where(e => e.SourceElementId == physicalId).OrderBy(e => e.SegmentIndex).ToList();
+
     private IEnumerable<long> Expand(IReadOnlyList<long> ids, int depth)
     {
         foreach (var id in ids)

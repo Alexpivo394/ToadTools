@@ -21,7 +21,8 @@ public sealed class SystemCalculator(AirProperties air, string fittingMethod, Fu
 
     public string FittingMethod => fittingMethod;
 
-    public SystemResult Calculate(string systemName, AirNetwork network, Action<string, int, int>? progress = null)
+    /// <param name="flagOtherSystems">Отмечать элементы с другим именем системы (выключается, когда список систем — по типам).</param>
+    public SystemResult Calculate(string systemName, AirNetwork network, Action<string, int, int>? progress = null, bool flagOtherSystems = true)
     {
         Idelchik.SelfCheck();
         var standalone = Standalone(network, progress);
@@ -65,7 +66,39 @@ public sealed class SystemCalculator(AirProperties air, string fittingMethod, Fu
         foreach (var item in g.MainChain?.Items ?? [])
             losses[item.Element.Id] = item.Loss;
         var allElements = network.Elements.Keys.OrderBy(id => id).Select(id => losses[id]).ToList();
-        return new SystemResult(systemName, air, groups, [], allElements);
+        var pathItems = groups.SelectMany(g => g.AllChains.Concat(g.MainChain is null ? [] : [g.MainChain])).SelectMany(p => p.Items);
+        var missing = MissingDataCollector.Collect(network.Elements, allElements, pathItems, flagOtherSystems ? systemName : "");
+        return new SystemResult(systemName, air, groups, missing, allElements);
+    }
+
+    /// <summary>
+    /// Ручной участок от A до B: кратчайший путь, ориентация по воздуху (приток — от большего расхода, вытяжка — от меньшего;
+    /// при равных — A → B), одна группа с одной цепочкой. Пустой результат, если пути нет.
+    /// </summary>
+    public SystemResult CalculateManualPath(string name, AirNetwork network, long startId, long endId)
+    {
+        var path = ManualPathFinder.Find(network, startId, endId, out var relaxed);
+        if (path is null || path.Count == 0)
+            return new SystemResult(name, air, [], [], []);
+
+        var ordered = PathContextBuilder.InsertTaps(path, network);
+        var isSupply = PathContextBuilder.IsSupply(ordered, network);
+        var first = network.Get(ordered[0]).FlowM3S;
+        var last = network.Get(ordered[^1]).FlowM3S;
+        if ((isSupply && last > first + NodeClassifier.Eps) || (!isSupply && first > last + NodeClassifier.Eps))
+            ordered.Reverse();
+
+        var steps = PathContextBuilder.Build(ordered, network, out _, orientedByAir: true);
+        var items = PathEvaluator.Evaluate(steps, evaluator, inputs);
+        var chain = new PathResult("Ручной участок", items, items.Sum(i => i.Loss.TotalPa), items[0].Element.Id, items[^1].Element.Id);
+        var typeName = items.Select(i => i.Element).Where(e => e.Kind != AirElementKind.Equipment && !string.IsNullOrWhiteSpace(e.SystemTypeName))
+            .Select(e => NormalizeType(e.SystemTypeName)).FirstOrDefault() ?? NoTypeName;
+        var group = new GroupResult(typeName, isSupply, chain, [chain], chain.TotalPa, chain.LinearPa, chain.LocalPa);
+
+        var extra = relaxed ? new[] { new MissingDataItem(MissingDataKind.TypeFilterRelaxed, network.Get(path[0]).DisplayElementId, "Точки относятся к разным типам систем") } : [];
+        var losses = items.Select(i => i.Loss).ToList();
+        var missing = MissingDataCollector.Collect(network.Elements, losses, items, name, extra);
+        return new SystemResult(name, air, [group], missing, losses);
     }
 
     /// <summary>Нормализованный тип системы: без «электрических» частей и повторов.</summary>
