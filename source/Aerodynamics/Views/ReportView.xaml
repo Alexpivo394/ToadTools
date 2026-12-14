@@ -7,6 +7,7 @@
     xmlns:toad="urn:toaddesign"
     xmlns:ui="clr-namespace:ToadTools.UI.Controls;assembly=ToadTools.UI"
     xmlns:viewModels="clr-namespace:Aerodynamics.ViewModels"
+    xmlns:schematic="clr-namespace:Aerodynamics.Views.Schematic"
     xmlns:uiConverters="clr-namespace:ToadTools.UI.Converters;assembly=ToadTools.UI"
     d:DataContext="{d:DesignInstance Type=viewModels:ReportViewModel}"
     mc:Ignorable="d"
@@ -159,6 +160,7 @@
                     <RadioButton x:Name="MainTab" Style="{StaticResource SegmentButton}" GroupName="ReportTabs" IsChecked="True" Content="Главная ветвь" />
                     <RadioButton x:Name="ChainTab" Style="{StaticResource SegmentButton}" GroupName="ReportTabs" Content="Все цепочки" />
                     <RadioButton x:Name="ElementTab" Style="{StaticResource SegmentButton}" GroupName="ReportTabs" Content="Все элементы" />
+                    <RadioButton x:Name="SchematicTab" Style="{StaticResource SegmentButton}" GroupName="ReportTabs" Content="Схема" />
                     <RadioButton x:Name="MissingTab" Style="{StaticResource SegmentButton}" GroupName="ReportTabs">
                         <TextBlock>
                             <Run Text="Недостающие данные (" /><Run Text="{Binding UnfilledCount, Mode=OneWay}" /><Run Text=")" />
@@ -168,6 +170,7 @@
             </Border>
 
             <Grid Grid.Row="1">
+                <schematic:SchematicView Visibility="{Binding IsChecked, ElementName=SchematicTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}" />
             <Grid Visibility="{Binding IsChecked, ElementName=MainTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
                 <DataGrid x:Name="MainGrid"
                           ItemsSource="{Binding MainRows}"

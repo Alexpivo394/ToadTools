@@ -3,6 +3,7 @@ using Aerodynamics.Core.Model;
 using Aerodynamics.Core.Network;
 using Aerodynamics.Core.Physics;
 using Aerodynamics.Core.Results;
+using Aerodynamics.Core.Schematic;
 using Aerodynamics.Core.Storage;
 using Aerodynamics.ViewModels;
 using Shouldly;
@@ -203,5 +204,55 @@ public sealed class ReportViewModelTests
         actions.Next = new SaveResult(SaveOutcome.Busy, "занято");
         (await vm.OnClosingAsync()).ShouldBeFalse();
         vm.HasUnsavedInputs.ShouldBeTrue();
+    }
+
+    [Test]
+    public void Schematic_BuiltForMainChain()
+    {
+        var (vm, _) = Create();
+        var l = vm.Schematic.ShouldNotBeNull();
+        l.Message.ShouldBeNull();
+        l.Lines.Where(x => !x.IsBranch).Select(x => x.Node.ElementId).ShouldBe(vm.EffectiveMain!.Items.Select(i => i.Element.Id));
+        l.Title.ShouldBe("Аэродинамика: П1 — схема");
+    }
+
+    [Test]
+    public void Schematic_RebuiltOnReserveAndGroupSwitch()
+    {
+        var f = Systems.SupplyTee();
+        f.SystemName = "В1";
+        f.SystemType = "Вытяжная система";
+        f.Duct(4, (-2, 0, 0), (-0.6, 0, 0), 0.315, 800).Terminal(40, (-2, 0, 0), 0.315, 800, pressurePa: 15).Link(4, 1, 100, 0).Link(40, 0, 4, 0);
+        var (vm, _) = Create(f);
+        var before = vm.Schematic!.FooterLine1;
+        vm.ReserveText = "25";
+        vm.Schematic!.FooterLine1.ShouldNotBe(before);
+        vm.Schematic.FooterLine1.ShouldEndWith("|25%");
+        var ids = vm.Schematic.Lines.Select(x => x.Node.ElementId).ToList();
+        vm.SelectedGroupIndex = 1;
+        vm.Schematic!.Lines.Select(x => x.Node.ElementId).ShouldNotBe(ids);
+    }
+
+    [Test]
+    public void Schematic_ErrorIsShownNotThrown()
+    {
+        var f = Systems.SupplyTee();
+        f.SystemName = "В1";
+        f.SystemType = "Вытяжная система";
+        f.Duct(4, (20, 0, 0), (25, 0, 0), 0.2, 300);
+        var (vm, _) = Create(f);
+        vm.SelectedGroupIndex = vm.Result.Groups.ToList().FindIndex(g => g.MainChain is null);
+        vm.Schematic!.Message.ShouldBe("Нет элементов основной магистрали");
+    }
+
+    [Test]
+    public async Task SelectOnSchematic_ShowsIds()
+    {
+        var (vm, actions) = Create();
+        var l = vm.Schematic!;
+        var tee = l.Lines.Single(x => !x.IsBranch && x.Node.ElementId == 10);
+        var hit = SchematicHitTest.Hit(l, tee.SymbolCenter)!;
+        await vm.SelectOnSchematicAsync(hit, wholeSection: true);
+        actions.Shown.ShouldHaveSingleItem().ShouldBe([1L, 10L]);
     }
 }

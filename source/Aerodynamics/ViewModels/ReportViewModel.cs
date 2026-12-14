@@ -3,6 +3,7 @@ using Aerodynamics.Core.Export;
 using Aerodynamics.Core.Fittings;
 using Aerodynamics.Core.Model;
 using Aerodynamics.Core.Results;
+using Aerodynamics.Core.Schematic;
 using Aerodynamics.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -33,6 +34,8 @@ public sealed partial class ReportViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<ElementRowViewModel> _elementRows = [];
     [ObservableProperty] private IReadOnlyList<MissingRowViewModel> _missingRows = [];
     [ObservableProperty] private PathResult? _manualMain;
+    [ObservableProperty] private SchematicLayout? _schematic;
+    [ObservableProperty] private string? _schematicError;
     private double reservePercent;
     private string reserveText;
 
@@ -96,6 +99,7 @@ public sealed partial class ReportViewModel : ObservableObject
             }
             OnPropertyChanged();
             RaiseSummary();
+            BuildSchematic();
         }
     }
 
@@ -468,6 +472,40 @@ public sealed partial class ReportViewModel : ObservableObject
         ElementRows = all;
         MissingRows = BuildMissing(all);
         RaiseSummary();
+        BuildSchematic();
+    }
+
+    /// <summary>Схема эффективной главной ветви; ошибка построения — текстом в области схемы (С18).</summary>
+    private void BuildSchematic()
+    {
+        try
+        {
+            var main = EffectiveMain;
+            var model = main is null
+                ? new SchematicModel($"{Title} — схема", Session.SystemName, [], [], 0, ReservePercent, 0)
+                : SchematicBuilder.Build(main, Session.Network, $"{Title} — схема", Session.SystemName, ReservePercent);
+            Schematic = SchematicLayouter.Layout(model);
+            SchematicError = null;
+        }
+        catch (Exception ex)
+        {
+            Schematic = null;
+            SchematicError = $"Не удалось построить схему: {ex.Message}";
+        }
+    }
+
+    /// <summary>Клик по схеме: элемент, участок (Ctrl или номерок) или элемент ответвления — выделение в Revit (С11).</summary>
+    public Task SelectOnSchematicAsync(SchematicHit hit, bool wholeSection)
+    {
+        if (Schematic is null)
+            return Task.CompletedTask;
+        var ids = SchematicHitTest.Selection(Schematic, hit, wholeSection);
+        if (ids.Count == 0)
+        {
+            Status = "Не удалось найти элементы участка в модели.";
+            return Task.CompletedTask;
+        }
+        return actions.ShowAsync(ids);
     }
 
     private ElementRowViewModel RowFor(PathItem item, string? section = null)
