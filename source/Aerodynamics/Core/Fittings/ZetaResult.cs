@@ -6,7 +6,8 @@ namespace Aerodynamics.Core.Fittings;
 /// <param name="VelocityMS">Отображаемая скорость элемента, м/с.</param>
 /// <param name="FlowM3S">Отображаемый расход элемента, м³/с.</param>
 /// <param name="Label">Метка методики; пустая, если КМС не подобран.</param>
-public sealed record ZetaResult(double Zeta, double ReferenceDynamicPressurePa, double VelocityMS, double FlowM3S, string Label)
+/// <param name="Diagram">Подпись диаграммы Идельчика, если КМС взят по ней.</param>
+public sealed record ZetaResult(double Zeta, double ReferenceDynamicPressurePa, double VelocityMS, double FlowM3S, string Label, string? Diagram = null)
 {
     public static ZetaResult None(double referencePa, double velocity, double flow) => new(0, referencePa, velocity, flow, "");
 }
