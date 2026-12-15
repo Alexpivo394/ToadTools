@@ -149,7 +149,7 @@
                     <RadioButton x:Name="DiagnosticsTab" Style="{StaticResource SegmentButton}" GroupName="BalanceTabs" Content="Диагностика" />
                 </StackPanel>
             </Border>
-            <DataGrid Grid.Row="1" x:Name="DamperGrid" ItemsSource="{Binding DamperRows}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
+            <DataGrid GridLinesVisibility="All" HorizontalGridLinesBrush="{DynamicResource Toad.Brush.Border}" VerticalGridLinesBrush="{DynamicResource Toad.Brush.Border}" Grid.Row="1" x:Name="DamperGrid" ItemsSource="{Binding DamperRows}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
                       MouseDoubleClick="OnDamperDoubleClick"
                       Visibility="{Binding IsChecked, ElementName=DampersTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
                 <DataGrid.Columns>
@@ -166,7 +166,7 @@
                     <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="165" />
                 </DataGrid.Columns>
             </DataGrid>
-            <DataGrid Grid.Row="1" x:Name="PathGrid" ItemsSource="{Binding PathRows}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
+            <DataGrid GridLinesVisibility="All" HorizontalGridLinesBrush="{DynamicResource Toad.Brush.Border}" VerticalGridLinesBrush="{DynamicResource Toad.Brush.Border}" Grid.Row="1" x:Name="PathGrid" ItemsSource="{Binding PathRows}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
                       MouseDoubleClick="OnPathDoubleClick"
                       Visibility="{Binding IsChecked, ElementName=PathsTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
                 <DataGrid.Columns>

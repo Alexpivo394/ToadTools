@@ -103,6 +103,10 @@ public sealed class ElementEvaluator(AirProperties air, string fittingMethod, st
         var revit = e.RevitPressureDropPa ?? 0;
         var lambda = velocity > 0 && e.Section.HydraulicDiameter > 0 ? 0.02 : 0;
         var defaultMethod = LossSources.IsIdelchik(method) ? LossSources.Idelchik : LossSources.DefaultMethod(e, method);
+        // «Метод КМС»: у Идельчика — номер диаграммы («Идельчик 7-21»), иначе метка методики по умолчанию
+        var autoLabel = auto is null ? null
+            : !string.IsNullOrEmpty(auto.Diagram) ? auto.Diagram
+            : string.IsNullOrEmpty(auto.Label) ? null : auto.Label;
 
         ElementLoss Make(double? zeta, bool automatic, double local, string source, string text, string? label, ElementStatus status, bool requiresInput)
         {
@@ -122,12 +126,12 @@ public sealed class ElementEvaluator(AirProperties air, string fittingMethod, st
         }
 
         if (input?.Zeta is { } manual)
-            return Make(manual, false, Math.Max(0, manual) * reference, LossSources.ManualZeta, LossSources.ManualZeta, auto?.Label, ElementStatus.Filled, false);
+            return Make(manual, false, Math.Max(0, manual) * reference, LossSources.ManualZeta, LossSources.ManualZeta, autoLabel, ElementStatus.Filled, false);
 
         if (auto is not null)
         {
             var zeta = RoundZeta(auto.Zeta);
-            return Make(zeta, true, zeta * reference, defaultMethod, defaultMethod, string.IsNullOrEmpty(auto.Label) ? null : auto.Label, ElementStatus.Filled, false);
+            return Make(zeta, true, zeta * reference, defaultMethod, defaultMethod, autoLabel, ElementStatus.Filled, false);
         }
 
         if (revit > 0)

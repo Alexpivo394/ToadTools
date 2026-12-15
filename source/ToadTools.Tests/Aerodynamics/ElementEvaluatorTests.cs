@@ -191,6 +191,22 @@ public sealed class ElementEvaluatorTests
         var loss = idelchik.Evaluate(Elements.Elbow(D200, 90), FlowContext.Through(0.1, D200, D200), null, null, null);
         loss.Zeta.ShouldBe(0.21);
         loss.SourceText.ShouldBe("Идельчик");
+        loss.MethodLabel.ShouldBe("Идельчик 6-1");
+    }
+
+    [Test]
+    public void ElementSource_Idelchik_ChangesZetaAndMethodLabel()
+    {
+        var elbow = Elements.Elbow(D200, 90);
+        var context = FlowContext.Through(0.1, D200, D200);
+        var krasnov = Default.Evaluate(elbow, context, null, null, null);
+        var idelchik = Default.Evaluate(elbow, context, null, null, new ManualInput(null, null, LossSources.Idelchik));
+        krasnov.MethodLabel.ShouldBe("Отвод круглый 90");
+        idelchik.Zeta.ShouldBe(0.21);
+        idelchik.Zeta.ShouldNotBe(krasnov.Zeta);
+        idelchik.LocalPa.ShouldNotBe(krasnov.LocalPa);
+        idelchik.SourceText.ShouldBe(LossSources.Idelchik);
+        idelchik.MethodLabel.ShouldBe("Идельчик 6-1");
     }
 
     [Test]

@@ -72,6 +72,43 @@ public sealed class ReportViewModelTests
     }
 
     [Test]
+    public void EditSource_Idelchik_RecalculatesRow()
+    {
+        var (vm, _) = Create();
+        var before = Row(vm, 10);
+        var total = vm.TotalPa;
+        before.Source = LossSources.Idelchik;
+        var after = Row(vm, 10);
+        after.Source.ShouldBe(LossSources.Idelchik);
+        after.ZetaText.ShouldNotBe(before.ZetaText);
+        after.TotalText.ShouldNotBe(before.TotalText);
+        after.MethodText.ShouldBe("Идельчик 7-21");
+        vm.TotalPa.ShouldNotBe(total);
+    }
+
+    /// <summary>
+    /// Двусторонняя привязка в строке DataGrid попадает в BindingGroup строки, и триггер Default там означает Explicit:
+    /// значение не дойдёт до модели, пока строка не зафиксирована (в таблице только для чтения — никогда).
+    /// </summary>
+    [Test]
+    public void ReportGrids_TwoWayBindings_HaveExplicitTrigger()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "source", "Aerodynamics")))
+            dir = dir.Parent;
+        dir.ShouldNotBeNull();
+        var xaml = File.ReadAllText(Path.Combine(dir.FullName, "source", "Aerodynamics", "Views", "ReportView.xaml"));
+        // редактируемые элементы строки: их значение уходит в модель
+        var bindings = System.Text.RegularExpressions.Regex.Matches(xaml, @"<(TextBox|ComboBox|CheckBox)\b[^>]*>")
+            .Cast<System.Text.RegularExpressions.Match>()
+            .SelectMany(e => System.Text.RegularExpressions.Regex.Matches(e.Value, @"(SelectedItem|Text|IsChecked|SelectedValue)=""\{Binding Element\.[^}]*\}""")
+                .Cast<System.Text.RegularExpressions.Match>())
+            .Select(m => m.Value).ToList();
+        bindings.ShouldNotBeEmpty();
+        bindings.Where(b => !b.Contains("UpdateSourceTrigger=")).ShouldBeEmpty();
+    }
+
+    [Test]
     public void EditPa_MakesZetaReadOnly_AndClearClearsIt()
     {
         var (vm, _) = Create();

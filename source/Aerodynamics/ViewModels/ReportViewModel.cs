@@ -162,7 +162,12 @@ public sealed partial class ReportViewModel : ObservableObject
             source == LossSources.ManualZeta ? input?.Zeta : null,
             source == LossSources.ManualPa ? input?.PressureLossPa : null,
             source is LossSources.ManualPa or LossSources.ManualZeta ? null : source);
-        Apply(row.Key, next, manual: true);
+        // Выбор приходит из выпадающего списка строки: пересчёт заменяет строки таблицы, и список, отцепленный посреди
+        // своего выбора, бросает исключение. Поэтому пересчёт — после того, как выбор завершится.
+        if (SynchronizationContext.Current is { } context)
+            context.Post(_ => Apply(row.Key, next, manual: true), null);
+        else
+            Apply(row.Key, next, manual: true);
     }
 
     private void Apply(InputKey key, ManualInput? value, bool manual)

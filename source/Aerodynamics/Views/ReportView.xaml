@@ -172,7 +172,7 @@
             <Grid Grid.Row="1">
                 <schematic:SchematicView Visibility="{Binding IsChecked, ElementName=SchematicTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}" />
             <Grid Visibility="{Binding IsChecked, ElementName=MainTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
-                <DataGrid x:Name="MainGrid"
+                <DataGrid GridLinesVisibility="All" HorizontalGridLinesBrush="{DynamicResource Toad.Brush.Border}" VerticalGridLinesBrush="{DynamicResource Toad.Brush.Border}" x:Name="MainGrid"
                           ItemsSource="{Binding MainRows}"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"
@@ -243,7 +243,7 @@
                                         <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Element.SourceText}"
                                                    Visibility="{Binding Element.CanSelectSource, Converter={uiConverters:InverseBooleanCollapsedVisibilityConverter}, FallbackValue=Collapsed}" />
                                         <ComboBox ItemsSource="{Binding Element.SourceChoices}"
-                                                  SelectedItem="{Binding Element.Source, Mode=TwoWay}"
+                                                  SelectedItem="{Binding Element.Source, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                   Visibility="{Binding Element.CanSelectSource, Converter={uiConverters:BooleanCollapsedVisibilityConverter}, FallbackValue=Collapsed}" />
                                     </Grid>
                                 </DataTemplate>
@@ -254,7 +254,7 @@
             </Grid>
 
             <Grid Visibility="{Binding IsChecked, ElementName=ChainTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
-                <DataGrid x:Name="ChainGrid"
+                <DataGrid GridLinesVisibility="All" HorizontalGridLinesBrush="{DynamicResource Toad.Brush.Border}" VerticalGridLinesBrush="{DynamicResource Toad.Brush.Border}" x:Name="ChainGrid"
                           ItemsSource="{Binding ChainRows}"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"
@@ -282,7 +282,7 @@
             </Grid>
 
             <Grid Visibility="{Binding IsChecked, ElementName=ElementTab, Converter={uiConverters:BooleanCollapsedVisibilityConverter}}">
-                <DataGrid x:Name="ElementGrid"
+                <DataGrid GridLinesVisibility="All" HorizontalGridLinesBrush="{DynamicResource Toad.Brush.Border}" VerticalGridLinesBrush="{DynamicResource Toad.Brush.Border}" x:Name="ElementGrid"
                           ItemsSource="{Binding ElementRows}"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"
@@ -341,7 +341,7 @@
                         <toad:Button Content="Отменить последнее" Icon="ArrowBack" Margin="8,0,0,0" Command="{Binding UndoBulkCommand}" />
                         <toad:Button Content="Очистить ручное Па" Icon="Eraser" Margin="8,0,0,0" Command="{Binding ClearManualPaCommand}" />
                     </StackPanel>
-                    <DataGrid x:Name="MissingGrid"
+                    <DataGrid GridLinesVisibility="All" HorizontalGridLinesBrush="{DynamicResource Toad.Brush.Border}" VerticalGridLinesBrush="{DynamicResource Toad.Brush.Border}" x:Name="MissingGrid"
                               ItemsSource="{Binding MissingRows}"
                               AutoGenerateColumns="False"
                               IsReadOnly="True"
