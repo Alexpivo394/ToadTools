@@ -8,8 +8,9 @@
         <PackageReference Include="System.Text.Json" Condition="'$([MSBuild]::GetTargetFrameworkIdentifier($(TargetFramework)))' == '.NETFramework'"/>
     </ItemGroup>
 
-    <!-- DPAPI для токена; с .NET 10 (Revit 2027) входит в Windows Desktop -->
-    <ItemGroup Condition="'$(RevitVersion)' &lt; '2027'">
+    <!-- DPAPI для токена ToadFlow; на .NET (Revit 2025+) входит в Windows Desktop. Пакет под .NET помечен
+         [assembly: DisableRuntimeMarshalling], и ILRepack переносил это на всю ToadTools.dll: окна не открывались в Revit 2025 -->
+    <ItemGroup Condition="'$(RevitVersion)' &lt; '2025'">
         <PackageReference Include="System.Security.Cryptography.ProtectedData"/>
     </ItemGroup>
 

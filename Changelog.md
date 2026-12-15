@@ -1,3 +1,9 @@
+# 4.10.2 — 2026-12-15
+
+Revit 2025 и 2026 снова работают.
+
+- Revit 2025 и 2026: окна плагинов снова открываются. С 4.8.0 любая команда с окном падала с ошибкой «Cannot marshal managed types when the runtime marshalling system is disabled» в журнале ToadTools. Причина — пакет шифрования токена ToadFlow (DPAPI), вливавшийся в ToadTools.dll; на .NET теперь используется встроенный в Windows Desktop
+
 # 4.10.1 — 2026-12-15
 
 Исправления «Аэродинамики» после первых проверок.
