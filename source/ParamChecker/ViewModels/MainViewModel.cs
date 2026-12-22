@@ -21,7 +21,7 @@ namespace ParamChecker.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private const string ProfilesFilter = "Профили ParamChecker (*.json)|*.json";
-    private const string HelpUrl = "https://github.com/Alexpivo394/ToadTools/wiki/ParamChecker";
+    private static readonly string HelpUrl = ToadTools.Connection.HelpLinks.Page("ParamChecker");
     private const string DeveloperUrl = "https://t.me/+rrY_k7qHtSplMTUy";
 
     private readonly CheckerContext _context;

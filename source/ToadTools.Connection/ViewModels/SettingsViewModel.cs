@@ -11,7 +11,7 @@ namespace ToadTools.Connection.ViewModels;
 /// <summary>Окно «Настройки» ToadTools: ToadFlow, вид, журнал, кэш, «О ToadTools».</summary>
 public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 {
-    public const string WikiUrl = "https://github.com/Alexpivo394/ToadTools/wiki";
+    public const string WikiUrl = HelpLinks.Catalog;
     public const string ChangelogUrl = "https://github.com/Alexpivo394/ToadTools/blob/master/Changelog.md";
 
     private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");

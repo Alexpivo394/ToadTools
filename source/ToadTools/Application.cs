@@ -14,7 +14,6 @@ namespace ToadTools
     {
         private const string TabName = "ToadTools";
         /// <summary>Вики плагина: страница справки открывается по F1 на кнопке ленты.</summary>
-        internal const string WikiUrl = "https://github.com/Alexpivo394/ToadTools/wiki/";
 
         public override void OnStartup()
         {
@@ -228,7 +227,7 @@ namespace ToadTools
             $"/ToadTools;component/Resources/Icons/{icon}{size}.png";
 
         internal static ContextualHelp Help(string page) =>
-            new(ContextualHelpType.Url, WikiUrl + page);
+            new(ContextualHelpType.Url, ToadTools.Connection.HelpLinks.Page(page));
     }
 
     internal static class RibbonButtonExtensions
