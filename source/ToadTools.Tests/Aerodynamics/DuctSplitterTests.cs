@@ -8,7 +8,7 @@ namespace ToadTools.Tests.Aerodynamics;
 public sealed class DuctSplitterTests
 {
     /// <summary>Магистраль 10 м D400 на 1000 м³/ч: вентилятор в начале, заглушка в конце, врезки по заданным точкам.</summary>
-    private static NetworkFixture Main(double? frictionPaPerM = null, double roughness = 0.0001)
+    private static NetworkFixture MainDuct(double? frictionPaPerM = null, double roughness = 0.0001)
     {
         var f = new NetworkFixture()
             .Device(100, AirElementKind.Equipment, (-0.2, 0, 0), 0.4, 1000, fan: true, connectors: 2)
@@ -32,7 +32,7 @@ public sealed class DuctSplitterTests
     [Test]
     public void Duct_WithTwoTaps_SplitIntoThreeSegments_WithDecreasingFlow()
     {
-        var f = Main();
+        var f = MainDuct();
         WithTap(f, 2, 3, 300, 3);
         WithTap(f, 4, 6, 200, 5);
         var net = NetworkBuilder.Build(f.Build(), new NetworkDiagnostics());
@@ -61,7 +61,7 @@ public sealed class DuctSplitterTests
     [Test]
     public void TapBranch_ThroughDamper_FlowFound()
     {
-        var f = Main()
+        var f = MainDuct()
             .Tap(2, (5, 0.2, 0), (0, 1, 0), 0.2)
             .Device(3, AirElementKind.Accessory, (5, 0.3, 0), 0.2, 0, connectors: 2)
             .Duct(4, (5.2, 0.3, 0), (5.2, 3, 0), 0.2, 300)
@@ -74,7 +74,7 @@ public sealed class DuctSplitterTests
     public void Segment_NoRoughness_ScalesRevitFriction()
     {
         // участок 7…10 м: L = 3 м, Q = 500 из 1000 → 2·3·0,5² = 1,5 Па
-        var f = Main(frictionPaPerM: 2, roughness: 0);
+        var f = MainDuct(frictionPaPerM: 2, roughness: 0);
         WithTap(f, 2, 7, 500, 3);
         var net = NetworkBuilder.Build(f.Build(), new NetworkDiagnostics());
         var seg = Segments(net, 1);
@@ -85,7 +85,7 @@ public sealed class DuctSplitterTests
     [Test]
     public void TwoTapsCloserThan0_006_Merge_FlowsSummed()
     {
-        var f = Main();
+        var f = MainDuct();
         WithTap(f, 2, 5, 300, 3);
         WithTap(f, 4, 5.03, 200, 5);
         var net = NetworkBuilder.Build(f.Build(), new NetworkDiagnostics());
@@ -112,7 +112,7 @@ public sealed class DuctSplitterTests
     [Test]
     public void BranchDuct_OfTap_IsNotSplit()
     {
-        var f = Main();
+        var f = MainDuct();
         WithTap(f, 2, 3, 300, 3);
         var net = NetworkBuilder.Build(f.Build(), new NetworkDiagnostics());
         net.Elements.ContainsKey(3).ShouldBeTrue();
